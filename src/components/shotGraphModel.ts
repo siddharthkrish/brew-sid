@@ -126,8 +126,8 @@ const SERIES_DEFINITIONS: ShotGraphSeriesDefinition[] = [
   },
   {
     key: 'weight',
-    label: 'Cup g',
-    shortLabel: 'Cup g',
+    label: 'Cup g / 4',
+    shortLabel: 'Cup g / 4',
     className: 'trace-weight',
     color: '#16222a',
     value: (measurement) => scaleNumber(measurement, 'weight'),

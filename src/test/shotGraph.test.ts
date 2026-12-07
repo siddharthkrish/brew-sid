@@ -13,7 +13,8 @@ run('builds all supported shot graph series when rich measurement data exists', 
       'targetFlow',
       'groupTemperature',
       'targetTemperature',
-      'weightFlow'
+      'weightFlow',
+      'weight'
     ]
   );
   equal(seriesValue(model, 'targetTemperature', 1), 9.3);

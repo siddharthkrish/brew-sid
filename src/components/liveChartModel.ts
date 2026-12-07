@@ -69,7 +69,9 @@ const STAGE_SERIES_KEYS: ReadonlySet<ShotGraphSeriesKey> = new Set(['pressure', 
 const GHOST_COLOR = '#51606a';
 
 export function stageChartModel(model: LiveChartModel): LiveChartModel {
-  const series = model.series.filter((item) => STAGE_SERIES_KEYS.has(item.key));
+  const series = model.series
+    .filter((item) => STAGE_SERIES_KEYS.has(item.key))
+    .map((item) => (item.key === 'weight' ? { ...item, label: 'Cup g', shortLabel: 'Cup g' } : item));
   const peak = Math.max(0, ...series.flatMap((item) => item.points.map((point) => point.value)));
   return {
     ...model,

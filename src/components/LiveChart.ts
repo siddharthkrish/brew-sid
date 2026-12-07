@@ -287,6 +287,7 @@ function hoverRowLabel(series: LiveChartSeries): string {
   // tooltip prints the real temperature, so drop the divisor from the name.
   if (series.key === 'groupTemperature') return 'Temp';
   if (series.key === 'targetTemperature') return 'Target temp';
+  if (series.key === 'weight') return 'Cup';
   return series.shortLabel;
 }
 

@@ -124,8 +124,8 @@ export const LIVE_SERIES: LiveSeriesDefinition[] = [
     // Cup weight, plotted /4 so 48 g tops out at the 12 bar axis; the stage
     // chart labels it in grams on the right-hand axis.
     key: 'weight',
-    label: 'Cup g',
-    shortLabel: 'Cup g',
+    label: 'Cup g / 4',
+    shortLabel: 'Cup g / 4',
     color: '#16222a',
     value: (_machine, scale) => numeric(scale?.weight),
     scale: (value) => value / 4

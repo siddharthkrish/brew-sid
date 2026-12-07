@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.4.1-sid.1 - 2026-12-07
+
+- Brew (Sid) replaces Beanie's home screen with a recipe rail beside a stage. The
+  stage shows the profile's phases, the graph of the selected shot, the last shot's
+  weight, time, pressure, flow and temperature, and a strip of earlier shots. Tapping
+  an earlier shot also picks the ghost trace for the next pull.
+- History is its own page, reached from the History button in the top bar.
+- The live shot now takes over only the stage, so the recipe rail stays in view.
+- New Porcelain theme, now the default, with plum pressure, teal flow and amber
+  temperature on the graphs.
+- The skin id is brew-sid, so it installs beside Beanie rather than replacing it.
+  Starting a shot still happens on the machine when it has a group-head controller.
+
 ## v0.3.10 - 2026-10-28
 
 - Shot ratings work again on Decaid 0.8.7 and later. Decaid moved shot

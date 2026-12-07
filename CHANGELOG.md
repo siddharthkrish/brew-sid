@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.4.8-sid.1 - 2026-12-07
+
+- The brew screen is rebuilt from the mock with its own markup and styles: bean name as a
+  linked title, one row per dial, phase strip with what each step does, a graph of pressure,
+  flow and cup weight with the previous shot dashed behind it, and earlier shots with a small
+  weight curve (tap one to compare).
+- New post-shot panel: Sour | Good | Bitter, plus Derek and Claude tabs. Claude notes are
+  read from the shot's extras (`annotations.extras.claude`).
+
 ## v0.4.7-sid.1 - 2026-12-07
 
 - The bean card shows only the current coffee. The one-tap buttons for the other beans are

@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.4.3-sid.1 - 2026-12-07
+
+- Earlier shots sit in a single row of five under the graph.
+- The grind adjustment is gone from the recipe rail. The grind setting still shows as a
+  line under the profile name, and shots keep recording it.
+- The top bar buttons are a little tighter so the machine status, group, steam, water and
+  scale readings are no longer cut off.
+
 ## v0.4.2-sid.1 - 2026-12-07
 
 - Pour flow is a dial on the recipe rail. For a profile that ends on a flow-controlled

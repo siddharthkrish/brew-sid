@@ -268,8 +268,7 @@ export function renderRecipeEditor(model: WorkbenchRecipeViewModel): string {
       ${controlRatio(model.ratioLabel)}
       ${model.pourFlowLabel == null ? '' : controlPourFlow(model.pourFlowLabel)}
       ${controlTemp(model.brewTempLabel, mark('temp'))}
-      ${controlGrind(draft.grinderSetting ?? '--', model.grinderStep, mark('grind'))}
-      ${controlProfile(draft.profileTitle ?? 'No profile', model.derekTweak, mark('profile'))}
+      ${controlProfile(draft.profileTitle ?? 'No profile', model.derekTweak, mark('profile'), draft.grinderSetting)}
     </section>
   `;
 }
@@ -335,19 +334,6 @@ function controlDose(value: number | null | undefined, markClass = ''): string {
   `;
 }
 
-function controlGrind(value: string, step: number, markClass = ''): string {
-  return `
-    <div class="control grind-control panel${markClass}">
-      <label>Grind</label>
-      <div class="stepper compact-stepper">
-        <button data-action="adjust" data-field="grinderSetting" data-delta="${-step}" aria-label="Decrease grind">${icon('minus')}</button>
-        <button class="value-button" data-action="edit-field" data-field="grinderSetting">${escapeHtml(value)}</button>
-        <button data-action="adjust" data-field="grinderSetting" data-delta="${step}" aria-label="Increase grind">${icon('plus')}</button>
-      </div>
-    </div>
-  `;
-}
-
 // The staged-tweak affordance lives in the label row: the profile button
 // already shows the variant's "· derek:" title, so all that's needed is the
 // way back — and the workbench has no vertical room for a separate banner
@@ -355,7 +341,8 @@ function controlGrind(value: string, step: number, markClass = ''): string {
 function controlProfile(
   title: string,
   tweak: { summary: string; parameter: string | null } | null | undefined,
-  markClass = ''
+  markClass = '',
+  grind: string | null | undefined = null
 ): string {
   const revert = tweak
     ? `<button type="button" class="derek-tweak-revert" data-action="derek-revert-tweak" title="${escapeAttr(`Revert: ${tweak.summary}`)}" aria-label="${escapeAttr(`Revert Derek tweak: ${tweak.summary}`)}">${icon('rotate-ccw')}<span>Revert tweak</span></button>`
@@ -366,6 +353,7 @@ function controlProfile(
       <button type="button" class="profile-button" data-action="open-profile-picker">
         <span>${escapeHtml(title)}</span>
       </button>
+      ${grind ? `<span class="profile-grind">Grind ${escapeHtml(grind)}</span>` : ''}
     </div>
   `;
 }

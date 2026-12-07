@@ -392,7 +392,7 @@ export function renderHomeStage(input: HomeStageInput): string {
       <div class="stage-bottom">
         <div class="stage-earlier" aria-label="Earlier shots">
           ${history
-            .slice(0, 8)
+            .slice(0, 5)
             .map((shot) => renderEarlierTile(shot, shot.id === selected?.id))
             .join('')}
         </div>

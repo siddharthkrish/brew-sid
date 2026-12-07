@@ -35,7 +35,8 @@ run('workbench renders topbar metrics, hero bean actions, recipe controls, and h
   includes(html, '~6 shots');
   includes(html, '3d');
   includes(html, 'data-field="dose" data-delta="-0.5"');
-  includes(html, 'data-field="grinderSetting" data-delta="-0.25"');
+  excludes(html, 'data-field="grinderSetting"');
+  includes(html, 'Grind 7 &lt;fine&gt;');
   excludes(html, 'recipe-apply-chip');
   includes(html, '&lt;history&gt;');
   excludes(html, '<history>');

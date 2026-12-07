@@ -1,6 +1,6 @@
 {
   "name": "beanie",
-  "version": "0.4.2-sid.1",
+  "version": "0.4.3-sid.1",
   "private": true,
   "type": "module",
   "scripts": {

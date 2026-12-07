@@ -209,14 +209,11 @@ export function renderTopbar(model: WorkbenchTopbarViewModel): string {
 // carries the action, so gaps between children still open it) with the
 // rotation dock opting out via its own switch-bean action. The title and
 // facts are real buttons so the picker stays reachable for keyboard/AT users.
-// The dock sits at the fixed right edge with fixed-width slots so the switch
-// targets never move when the (variable-width) bean name or facts change.
+// Brew (Sid) shows only the current bean: the model still carries the rotation
+// but the view no longer draws the one-tap switch buttons.
 export function renderHero(model: WorkbenchHeroViewModel): string {
-  const rotation = model.rotation.length === 0
-    ? ''
-    : `<span class="hero-rotation">${model.rotation.map(renderRotationTile).join('')}</span>`;
   return `
-    <div class="hero panel ${model.rotation.length > 0 ? 'has-rotation' : ''}" data-action="open-bean-picker">
+    <div class="hero panel" data-action="open-bean-picker">
       <button class="hero-open" data-action="open-bean-picker" aria-label="Choose bean" title="Choose bean">
         <span class="bean-title">
           <span class="bean-name">${escapeHtml(model.beanName)}</span>
@@ -230,17 +227,7 @@ export function renderHero(model: WorkbenchHeroViewModel): string {
         ${(model.remaining || model.shotsLeft) && model.age ? '<span class="hero-divider" aria-hidden="true"></span>' : ''}
         ${model.age ? `<span class="hero-roast">${escapeHtml(model.age)}</span>` : ''}
       </button>
-      ${rotation}
     </div>
-  `;
-}
-
-function renderRotationTile(tile: WorkbenchRotationTile): string {
-  return `
-    <button class="hero-rotation-tile" data-action="switch-bean" data-id="${escapeAttr(tile.id)}" aria-label="Switch to ${escapeAttr(tile.label)}" title="Switch to ${escapeAttr(tile.label)}">
-      ${tile.favorite ? '<span class="hero-rotation-fav" aria-hidden="true">★</span>' : ''}
-      <span class="hero-rotation-name">${escapeHtml(tile.name)}</span>
-    </button>
   `;
 }
 

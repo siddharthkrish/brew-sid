@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.4.7-sid.1 - 2026-12-07
+
+- The bean card shows only the current coffee. The one-tap buttons for the other beans are
+  gone; tap the bean name to open the picker.
+
 ## v0.4.6-sid.1 - 2026-12-07
 
 - Yield, Temp, Ratio and Flow now use the full width of the rail, so the number no longer

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.10-sid.1 - 2026-12-07
+
+- Redesign the live brew screen for 1024 × 690 tablets, with read-only recipe targets, coffee, and profile cards alongside live telemetry.
+- Show cup weight and progress toward the target yield, with a scrollable phase strip that highlights the current phase.
+- Expand the extraction chart with a live playhead, a Ghost comparison, and separate toggles for pressure, flow, weight, and temperature.
+- Keep Stop available throughout the pull and show when the shot is saving.
+
 ## v0.4.9-sid.1 - 2026-12-07
 
 - Redesign the tablet brew screen with recipe sliders, coffee and profile cards, and a larger pressure and flow chart.

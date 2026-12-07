@@ -12,7 +12,9 @@ import { isDerekedShot } from '../domain/derekShot';
 import { isServiceShot } from '../domain/shotRecord';
 import { decentUploadFact, decentUploadTitle } from '../domain/shotUpload';
 import { buildShotStats, hasShotStats, shotDurationSeconds, type ShotStats } from '../domain/shotStats';
-import { renderStageRail, type LiveStagesView } from './workbenchView';
+import { renderStageRail, type LiveStagesView } from './stageRail';
+import type { BrewStageModel } from './brewScreen';
+import { buildShotGraphModel } from '../components/shotGraphModel';
 import { icon } from '../components/icons';
 import { enjoymentBadge, shotScoreControl } from '../components/shotScore';
 import { escapeAttr, escapeHtml } from '../components/html';
@@ -70,6 +72,22 @@ export function compareHistoryShot(
   const selected = selectedHistoryShot(shots, detailShotId);
   if (selected?.id === compareShotId) return null;
   return historyShots(shots).find((shot) => shot.id === compareShotId) ?? null;
+}
+
+/**
+ * The shot drawn dashed behind the brew stage's chart: the chosen comparison
+ * shot, else the one before the shot on show.
+ */
+export function stageGhost(
+  shots: ShotRecord[],
+  detailShotId: string | null,
+  compareShotId: string | null
+): ShotRecord | null {
+  const history = historyShots(shots);
+  const selected = selectedHistoryShot(shots, detailShotId);
+  const explicit = compareShotId ? history.find((shot) => shot.id === compareShotId) : null;
+  const ghost = explicit && explicit.id !== selected?.id ? explicit : history[history.indexOf(selected as ShotRecord) + 1];
+  return ghost && Array.isArray(ghost.measurements) && ghost.measurements.length > 0 ? ghost : null;
 }
 
 /**
@@ -371,70 +389,71 @@ export interface HomeStageInput {
   stages: LiveStagesView | null;
 }
 
-export function renderHomeStage(input: HomeStageInput): string {
+/** Data for the brew stage: the last shot's read-out and the earlier-shots strip. */
+export function homeStageModel(input: HomeStageInput): BrewStageModel {
   const history = historyShots(input.shots);
   const selected = selectedHistoryShot(input.shots, input.detailShotId);
-  const compare = compareHistoryShot(input.shots, input.detailShotId, input.compareShotId);
-  return `
-    <section class="home-stage panel" aria-label="Brew">
-      ${renderStageRail(input.stages, 'home-stage-rail')}
-      <div class="stage-main">
-        <div class="detail-chart stage-chart">
-          ${compare ? renderCompareChip(compare) : ''}
-          ${
-            selected
-              ? `<canvas id="detail-canvas" class="live-canvas detail-canvas" data-action="shot-stages" role="button" aria-label="Show shot stages" title="Show shot stages"></canvas>`
-              : '<p class="empty-history">Pull a shot and its graph shows up here.</p>'
-          }
-        </div>
-        ${selected ? renderStageReadout(selected) : ''}
-      </div>
-      <div class="stage-bottom">
-        <div class="stage-earlier" aria-label="Earlier shots">
-          ${history
-            .slice(0, 5)
-            .map((shot) => renderEarlierTile(shot, shot.id === selected?.id))
-            .join('')}
-        </div>
-      </div>
-    </section>
-  `;
+  const ghost = stageGhost(input.shots, input.detailShotId, input.compareShotId);
+  const earlier = selected ? history.slice(history.indexOf(selected) + 1, history.indexOf(selected) + 6) : [];
+  const spans = earlier.map((shot) => sparkSamples(shot));
+  const span = Math.max(30, ...spans.map((samples) => samples[samples.length - 1]?.t ?? 0));
+  return {
+    stages: input.stages,
+    last: selected ? stageLastShot(selected) : null,
+    ghostLabel: ghost ? stageShotLabel(ghost) : null,
+    tiles: earlier.map((shot, index) => ({
+      id: shot.id,
+      when: stageShotLabel(shot),
+      recipe: shotRecipeDisplay(shot, recipeFromShot(shot)),
+      spark: sparkPoints(spans[index]!, span),
+      ghost: shot.id === ghost?.id
+    }))
+  };
 }
 
-function renderStageReadout(shot: ShotRecord): string {
-  const recipe = recipeFromShot(shot);
-  const stats = buildShotStats(shot);
-  const duration = shotDurationLabel(shot);
-  const end = stats.endWeight;
-  const rows: Array<[string, string]> = [];
-  if (duration) rows.push(['Time', duration]);
-  if (stats.peakPressure != null) rows.push(['Peak pressure', `${stats.peakPressure.toFixed(1)} bar`]);
-  if (stats.avgFlow != null) rows.push(['Avg flow', `${stats.avgFlow.toFixed(1)} ml/s`]);
-  if (stats.avgTemperature != null) rows.push(['Avg temp', `${stats.avgTemperature.toFixed(1)}°C`]);
-  const date = shotDateShortLabel(shot.timestamp);
-  return `
-    <div class="stage-read">
-      <div class="stage-last">
-        <span class="stage-last-label">${date ? `Last shot, ${escapeHtml(date)}` : 'Last shot'}</span>
-        <div class="stage-weight"><strong>${end == null ? '--' : escapeHtml(end.toFixed(1))}</strong><em>g</em></div>
-        <span class="stage-last-sub">${escapeHtml(shotRecipeDisplay(shot, recipe))}${duration ? ` in ${escapeHtml(duration)}` : ''}</span>
-      </div>
-      <dl class="stage-facts">
-        ${rows.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join('')}
-      </dl>
-    </div>
-  `;
-}
-
-function renderEarlierTile(shot: ShotRecord, active: boolean): string {
-  const recipe = recipeFromShot(shot);
+function stageShotLabel(shot: ShotRecord): string {
   const date = shotDateShortLabel(shot.timestamp);
   const time = new Date(shot.timestamp);
   const clock = Number.isNaN(time.valueOf()) ? '' : time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  return `
-    <button type="button" class="earlier-tile ${active ? 'active' : ''}" data-action="select-history-shot" data-id="${escapeAttr(shot.id)}" aria-pressed="${active}">
-      <span class="earlier-when">${escapeHtml([date, clock].filter(Boolean).join(' '))}</span>
-      <span class="earlier-recipe">${escapeHtml(shotRecipeDisplay(shot, recipe))}</span>
-    </button>
-  `;
+  return [date, clock].filter(Boolean).join(' ');
+}
+
+function stageLastShot(shot: ShotRecord): BrewStageModel['last'] {
+  const recipe = recipeFromShot(shot);
+  const stats = buildShotStats(shot);
+  const duration = shotDurationLabel(shot);
+  const facts: Array<[string, string]> = [];
+  if (duration) facts.push(['Time', duration]);
+  if (stats.peakPressure != null) facts.push(['Peak pressure', `${stats.peakPressure.toFixed(1)} bar`]);
+  if (stats.avgFlow != null) facts.push(['Avg flow', `${stats.avgFlow.toFixed(1)} ml/s`]);
+  if (stats.avgTemperature != null) facts.push(['Avg temp', `${stats.avgTemperature.toFixed(1)}°C`]);
+  const date = shotDateShortLabel(shot.timestamp);
+  return {
+    id: shot.id,
+    label: date ? `Last shot, ${date}` : 'Last shot',
+    weight: stats.endWeight == null ? '--' : stats.endWeight.toFixed(1),
+    sub: `${shotRecipeDisplay(shot, recipe)}${duration ? ` in ${duration}` : ''}`,
+    facts
+  };
+}
+
+// Cup-weight curve of a saved shot, as {t seconds, grams} samples.
+const sparkCache = new WeakMap<ShotRecord, Array<{ t: number; g: number }>>();
+function sparkSamples(shot: ShotRecord): Array<{ t: number; g: number }> {
+  const cached = sparkCache.get(shot);
+  if (cached) return cached;
+  const weight = buildShotGraphModel(shot).series.find((item) => item.key === 'weight');
+  const samples = (weight?.samples ?? []).map((sample) => ({ t: sample.t, g: sample.rawValue }));
+  sparkCache.set(shot, samples);
+  return samples;
+}
+
+function sparkPoints(samples: Array<{ t: number; g: number }>, span: number): string | null {
+  if (samples.length < 2) return null;
+  const top = Math.max(40, ...samples.map((sample) => sample.g));
+  const step = Math.max(1, Math.floor(samples.length / 60));
+  return samples
+    .filter((_, index) => index % step === 0)
+    .map((sample) => `${((sample.t / span) * 100).toFixed(1)},${(26 - (sample.g / top) * 24).toFixed(1)}`)
+    .join(' ');
 }

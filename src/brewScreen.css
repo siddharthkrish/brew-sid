@@ -1,0 +1,478 @@
+/* Brew screen, from the "Brew (Sid)" mock: a recipe rail and a stage.
+   Everything here is bs- prefixed and independent of Beanie's control styles. */
+
+.workbench {
+  padding: 0 24px 24px;
+  height: calc(100vh - var(--topbar));
+}
+
+.panel {
+  border: 0;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.bs-layout {
+  display: grid;
+  grid-template-columns: 352px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 20px;
+  height: 100%;
+  min-height: 0;
+  font-variant-numeric: normal;
+}
+
+/* ---- Rail ---- */
+.bs-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 22px 18px;
+  background: var(--panel);
+  border-radius: 14px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  min-height: 0;
+}
+
+.bs-rail > * {
+  flex: none;
+}
+
+.bs-bean h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.bs-bean p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.bs-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  max-width: 100%;
+  margin: -2px -6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bs-link:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.bs-link svg {
+  flex: none;
+  width: 0.7em;
+  height: 0.7em;
+  stroke-width: 2.6;
+  color: var(--muted);
+}
+
+.bs-link.small {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.bs-bean-name {
+  overflow-wrap: anywhere;
+}
+
+/* One dial per row: name, minus / number / plus, and Use scale beside Dose. */
+.bs-dials {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.bs-dial {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+}
+
+.bs-dial.is-off {
+  opacity: 0.45;
+}
+
+.bs-lab {
+  display: flex;
+  flex-direction: column;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.15;
+}
+
+.bs-note {
+  font-style: normal;
+  font-size: 11px;
+}
+
+.bs-step {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 6px;
+}
+
+.bs-dial:not(.has-extra) .bs-step {
+  grid-column: 2 / 4;
+}
+
+.bs-nudge {
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.bs-nudge:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.bs-nudge:disabled,
+.bs-val:disabled {
+  cursor: not-allowed;
+}
+
+.bs-val {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 32px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bs-val small {
+  margin-left: 3px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.bs-dial[data-dial="pourFlow"] .bs-val { color: var(--profile-flow); }
+.bs-dial[data-dial="temperature"] .bs-val { color: var(--profile-temp); }
+
+.bs-scale {
+  grid-column: 3;
+  height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bs-scale:hover {
+  background: var(--ink);
+  color: var(--panel);
+}
+
+.bs-dial.derek-changed .bs-val {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 6px;
+}
+
+.bs-profile {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bs-profile-meta {
+  display: flex;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.bs-revert {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---- Stage ---- */
+.bs-stage {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 22px 26px;
+  background: var(--panel);
+  border-radius: 14px;
+}
+
+/* Phase strip: every step with what it does; the live path marks done/current. */
+.bs-stage .live-stage-rail,
+.live-body .live-stage-rail {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bs-stage .live-stage-rail[hidden] {
+  display: none;
+}
+
+.live-stage-item {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 14px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.live-stage-item .live-stage-num {
+  display: none;
+}
+
+.live-stage-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.live-stage-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.live-stage-spec {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.live-stage-item.current .live-stage-spec {
+  color: color-mix(in srgb, var(--panel) 70%, transparent);
+}
+
+.bs-chart-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 22px;
+  min-height: 0;
+}
+
+.bs-chart-row.has-after {
+  grid-template-columns: minmax(0, 1fr) 350px;
+}
+
+.bs-chart {
+  position: relative;
+  min-height: 0;
+}
+
+.bs-chart canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bs-ghost-chip {
+  position: absolute;
+  right: 6px;
+  top: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.bs-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.bs-read {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bs-read-label,
+.bs-read-sub {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.bs-weight {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  line-height: 0.9;
+}
+
+.bs-weight strong {
+  font-size: 92px;
+  font-weight: 300;
+  letter-spacing: -0.05em;
+}
+
+.bs-weight small {
+  color: var(--muted);
+  font-size: 28px;
+  font-weight: 500;
+}
+
+.bs-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 6px 0 0;
+  align-items: baseline;
+}
+
+.bs-facts dt {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.bs-facts dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* Earlier shots: one line; tapping one draws it dashed behind the graph. */
+.bs-earlier {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.bs-earlier h2 {
+  align-self: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.bs-tile {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bs-tile:hover {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.bs-tile[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: transparent;
+}
+
+.bs-tile-when {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.bs-tile-recipe {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.bs-tile svg {
+  width: 100%;
+  height: 26px;
+  margin-top: 2px;
+}
+
+/* The live shot takes over the stage; the rail stays in view. */
+@media (min-width: 1001px) {
+  .live-panel {
+    inset: var(--topbar) 24px 24px 396px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .bs-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: auto;
+  }
+  .workbench {
+    height: auto;
+  }
+  .bs-chart-row,
+  .bs-chart-row.has-after {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bs-chart {
+    min-height: 260px;
+  }
+}

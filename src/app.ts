@@ -299,7 +299,8 @@ import {
   type StageReason
 } from './domain/liveStageReason';
 import { LiveChart } from './components/LiveChart';
-import { chartModelFromShot, overlayComparisonModel } from './components/liveChartModel';
+import { phaseSpecs } from './domain/phaseSpec';
+import { chartModelFromShot, overlayComparisonModel, stageOverlayModel } from './components/liveChartModel';
 import type { LiveChartModel } from './domain/liveChartModel';
 import {
   LiveShotSession,
@@ -355,7 +356,8 @@ import {
   compareHistoryShot,
   liveGhostReference,
   renderHistoryView,
-  renderHomeStage as renderHomeStageView,
+  homeStageModel,
+  stageGhost,
   renderShotStagesModal as renderShotStagesModalView,
   selectedHistoryShot as selectHistoryShot
 } from './views/historyView';
@@ -4027,7 +4029,7 @@ export class BeanieApp {
     this.liveChart.setOptions({
       hideMaxTimeLabel: liveChartHideMaxTimeLabel(this.state.liveChartMode, model.maxTime)
     });
-    this.liveChart.setModel(ghost ? overlayComparisonModel(model, ghost) : model);
+    this.liveChart.setModel(stageOverlayModel(model, ghost));
     this.liveChart.invalidate('model');
     this.updateLiveReadouts();
   }
@@ -4103,7 +4105,17 @@ export class BeanieApp {
     const names = profileStepNames(this.liveProfile());
     if (names.length === 0) return null;
     const reasons = this.liveStageReasons();
-    const steps = names.map((name, index) => ({ name, reason: reasons[index] ?? null }));
+    const specs = phaseSpecs(this.liveProfile(), {
+      pourFlow: this.pourFlowValue(),
+      brewTemp: this.brewTempValue(),
+      stopWeight: profileDisablesWeightStop(this.liveProfile()) ? null : this.state.draft.yield
+    });
+    const steps = names.map((name, index) => ({
+      name,
+      spec: specs[index]?.spec ?? '',
+      weight: specs[index]?.weight,
+      reason: reasons[index] ?? null
+    }));
     return { steps, currentIndex: this.currentStageIndex() };
   }
 
@@ -4981,6 +4993,12 @@ export class BeanieApp {
           comparePicking: !this.state.comparePicking,
           status: this.state.comparePicking ? this.state.status : 'Pick a shot to compare'
         });
+      },
+      // Earlier-shot tiles on the brew stage choose which shot is drawn dashed
+      // behind the graph (tap the active one again to go back to the default).
+      'set-ghost-shot': ({ id }) => {
+        if (!id) return;
+        this.setState({ compareShotId: this.state.compareShotId === id ? null : id, comparePicking: false });
       },
       'clear-compare-shot': () => {
         this.setState({ compareShotId: null, comparePicking: false });
@@ -6615,7 +6633,7 @@ export class BeanieApp {
             this.state.workflow?.profile
         )
       },
-      stageHtml: renderHomeStageView({
+      stage: homeStageModel({
         shots: this.state.shots,
         detailShotId: this.state.detailShotId,
         compareShotId: this.state.compareShotId,
@@ -6713,7 +6731,10 @@ export class BeanieApp {
       this.detailChartCompareShotId = null;
       return;
     }
-    const compare = this.compareShotForDetailChart();
+    // The brew stage's canvas draws the slim stage chart with a default ghost
+    // (the shot before it); the history page keeps the full chart.
+    const stage = canvas.classList.contains('stage-canvas');
+    const compare = stage ? this.stageGhostShot() : this.compareShotForDetailChart();
     // Skip when the same canvas survived with the same shots and the cached
     // models are still valid for those shots' measurements.
     const cachedModel = this.shotChartModelCache;
@@ -6750,9 +6771,21 @@ export class BeanieApp {
     this.detailChartShotId = shot.id;
     this.detailChartCompareShotId = compare?.id ?? null;
     const model = this.shotChartModel(shot);
-    chart.setModel(compare ? overlayComparisonModel(model, this.compareChartModel(compare)) : model);
+    chart.setModel(
+      stage
+        ? stageOverlayModel(model, compare ? this.compareChartModel(compare) : null)
+        : compare
+          ? overlayComparisonModel(model, this.compareChartModel(compare))
+          : model
+    );
     // Draw after layout so the canvas has its CSS box for bounded DPR sizing.
     chart.invalidate(reuse ? 'model' : 'layout');
+  }
+
+  // The shot drawn dashed behind the stage chart: the chosen comparison shot,
+  // else the one before the shot on show.
+  private stageGhostShot(): ShotRecord | null {
+    return stageGhost(this.state.shots, this.state.detailShotId, this.state.compareShotId);
   }
 
   private compareShotForDetailChart(): ShotRecord | null {

@@ -29,17 +29,23 @@ run('workbench renders topbar metrics, hero bean actions, recipe controls, and h
   includes(html, 'id="top-clock" data-morph-skip="top-clock" aria-label="Clock">14:05</div>');
   includes(html, 'Water - steam, water, flush (cleaning due)');
   includes(html, 'Milky &amp; Cake');
-  includes(html, 'Dak &lt;Roasters&gt;');
   includes(html, 'data-action="open-bean-picker"');
-  includes(html, '118g');
-  includes(html, '~6 shots');
-  includes(html, '3d');
+  includes(html, '118g left, about 6 shots.');
+  includes(html, 'Roasted 3 days ago.');
+  includes(html, 'data-action="open-profile-picker"');
+  includes(html, 'data-action="dose-from-scale"');
+  // One row per dial, in the agreed order.
+  const order = ['"dose"', '"yield"', '"temperature"', '"ratio"', '"pourFlow"'].map((f) => html.indexOf(`data-dial=${f}`));
+  if (order.some((at) => at < 0) || order.some((at, i) => i > 0 && at < order[i - 1]!)) {
+    throw new Error('Expected dose, yield, temp, ratio, flow rows in that order');
+  }
+  excludes(html, 'hero-rotation');
   includes(html, 'data-field="dose" data-delta="-0.5"');
   excludes(html, 'data-field="grinderSetting"');
   includes(html, 'Grind 7 &lt;fine&gt;');
   excludes(html, 'recipe-apply-chip');
-  includes(html, '&lt;history&gt;');
-  excludes(html, '<history>');
+  includes(html, 'class="bs-stage"');
+  includes(html, 'id="home-stage-rail"');
 });
 
 run('workbench marks the status stat with the alert tone when the gateway link is down', () => {
@@ -78,8 +84,8 @@ run('workbench hides remaining/age chips and machine commands when model says un
   );
 
   includes(html, 'Pick a bag');
-  excludes(html, 'hero-remaining');
-  excludes(html, 'hero-roast');
+  excludes(html, 'left,');
+  excludes(html, 'Roasted');
   excludes(html, 'data-action="machine-command"');
   excludes(html, 'has-badge');
 });
@@ -96,7 +102,7 @@ run('workbench hero shows only the current bean, never the rotation buttons', ()
   );
   excludes(html, 'switch-bean');
   excludes(html, 'hero-rotation');
-  includes(html, 'hero-open');
+  includes(html, 'bs-bean-name');
 });
 
 run('workbench hero omits the rotation strip when there is nothing to switch to', () => {
@@ -124,24 +130,22 @@ run('workbench marks the yield control when the profile turns weight stops off',
   const noStop = renderWorkbench(
     model({ recipe: { ...model().recipe, weightStopDisabled: true } })
   );
-  includes(noStop, 'control-note');
   includes(noStop, 'no auto-stop');
 
   const normal = renderWorkbench(model());
-  excludes(normal, 'control-note');
   excludes(normal, 'no auto-stop');
 });
 
 run('workbench dims the flow row unless the profile has a flow-controlled pour', () => {
   const withFlow = renderWorkbench(model({ recipe: { ...model().recipe, pourFlowLabel: '1.5' } }));
-  includes(withFlow, 'pour-flow-control');
   includes(withFlow, 'data-field="pourFlow" data-delta="-0.1"');
   includes(withFlow, 'data-field="pourFlow" data-delta="0.1"');
-  includes(withFlow, '>1.5<');
+  includes(withFlow, '<span>1.5</span>');
+  excludes(withFlow, 'is-off');
 
   const without = renderWorkbench(model());
-  includes(without, 'pour-flow-control is-off');
-  excludes(withFlow, 'is-off');
+  includes(without, 'bs-dial is-off');
+  includes(without, 'disabled class="bs-nudge" data-action="adjust" data-field="pourFlow"');
 });
 
 run('page header escapes the title and back value while preserving action html', () => {
@@ -271,7 +275,7 @@ function model(overrides: Partial<WorkbenchViewModel> = {}): WorkbenchViewModel 
       ratioLabel: '1:2.3',
       brewTempLabel: '93.0'
     },
-    stageHtml: '&lt;history&gt;'
+    stage: { stages: null, last: null, ghostLabel: null, tiles: [] }
   };
   return { ...base, ...overrides };
 }

@@ -12,7 +12,8 @@ export type ShotGraphSeriesKey =
   | 'targetFlow'
   | 'groupTemperature'
   | 'targetTemperature'
-  | 'weightFlow';
+  | 'weightFlow'
+  | 'weight';
 
 export interface LiveChartPoint {
   t: number;
@@ -42,6 +43,8 @@ export interface LiveChartModel {
   markers: LiveChartMarker[];
   maxTime: number;
   maxY: number;
+  /** Labels a second, right-hand axis: its tick = the left tick x factor. */
+  rightAxis?: { factor: number; unit: string };
 }
 
 export interface LiveSeriesDefinition {
@@ -116,6 +119,16 @@ export const LIVE_SERIES: LiveSeriesDefinition[] = [
     shortLabel: 'Weight flow',
     color: '#16222a',
     value: (_machine, scale) => numeric(scale?.weightFlow)
+  },
+  {
+    // Cup weight, plotted /4 so 48 g tops out at the 12 bar axis; the stage
+    // chart labels it in grams on the right-hand axis.
+    key: 'weight',
+    label: 'Cup g',
+    shortLabel: 'Cup g',
+    color: '#16222a',
+    value: (_machine, scale) => numeric(scale?.weight),
+    scale: (value) => value / 4
   }
 ];
 

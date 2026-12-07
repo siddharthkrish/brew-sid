@@ -12,7 +12,7 @@ import type { DialInContext, DialInSuggestion } from '../domain/dialIn';
 import { applyProfileTweak } from '../domain/profileTweaks';
 import { compileSimpleToSteps, defaultSimpleKnobs } from '../domain/simpleProfile';
 import { renderDerekModal, renderTweakPreview } from '../views/derekView';
-import { renderRecipeEditor } from '../views/workbenchView';
+import { renderBrewRail } from '../views/brewScreen';
 
 const context: DialInContext = {
   profileTitle: null,
@@ -129,11 +129,12 @@ run('the workbench profile control offers a revert while a tweak is staged', () 
     brewTempLabel: '92.0',
     derekTweak: { summary: 'Preinfusion time 8s → 20s' }
   };
-  const html = renderRecipeEditor(model as Parameters<typeof renderRecipeEditor>[0]);
+  const hero = { beanName: 'Bean', roaster: null, age: null, remaining: null, shotsLeft: null, beanId: null, rotation: [] };
+  const html = renderBrewRail(hero, model as Parameters<typeof renderBrewRail>[1]);
   contains(html, 'data-action="derek-revert-tweak"');
   contains(html, 'Revert: Preinfusion time 8s → 20s');
-  const without = renderRecipeEditor({ ...model, derekTweak: null } as Parameters<typeof renderRecipeEditor>[0]);
-  if (without.includes('derek-tweak-revert')) throw new Error('revert must hide when no tweak is staged');
+  const without = renderBrewRail(hero, { ...model, derekTweak: null } as Parameters<typeof renderBrewRail>[1]);
+  if (without.includes('derek-revert-tweak')) throw new Error('revert must hide when no tweak is staged');
 });
 
 run('unavailable and failed steps render their guidance', () => {

@@ -123,6 +123,16 @@ const SERIES_DEFINITIONS: ShotGraphSeriesDefinition[] = [
     color: '#16222a',
     value: (measurement) => scaleNumber(measurement, 'weightFlow'),
     timestamp: scaleTimestamp
+  },
+  {
+    key: 'weight',
+    label: 'Cup g',
+    shortLabel: 'Cup g',
+    className: 'trace-weight',
+    color: '#16222a',
+    value: (measurement) => scaleNumber(measurement, 'weight'),
+    timestamp: scaleTimestamp,
+    scale: (value) => value / 4
   }
 ];
 

@@ -62,6 +62,33 @@ export function overlayComparisonModel(
   };
 }
 
+// The brew stage shows what matters during a pull: pressure, flow and cup
+// weight (right axis, grams). Temperature and target lines stay on the history
+// page's full chart.
+const STAGE_SERIES_KEYS: ReadonlySet<ShotGraphSeriesKey> = new Set(['pressure', 'flow', 'weight']);
+const GHOST_COLOR = '#51606a';
+
+export function stageChartModel(model: LiveChartModel): LiveChartModel {
+  const series = model.series.filter((item) => STAGE_SERIES_KEYS.has(item.key));
+  const peak = Math.max(0, ...series.flatMap((item) => item.points.map((point) => point.value)));
+  return {
+    ...model,
+    series,
+    maxY: Math.max(12, Math.ceil(peak / 2) * 2),
+    rightAxis: { factor: 4, unit: 'g' }
+  };
+}
+
+/** Lay a comparison shot behind the stage chart as dashed grey traces. */
+export function stageOverlayModel(primary: LiveChartModel, ghost: LiveChartModel | null): LiveChartModel {
+  const stage = stageChartModel(primary);
+  if (!ghost) return stage;
+  const traces = ghost.series
+    .filter((series) => STAGE_SERIES_KEYS.has(series.key))
+    .map((series) => ({ ...series, color: GHOST_COLOR, dashArray: '5 4', width: 1.4, legend: false }));
+  return { ...stage, series: [...traces, ...stage.series], maxTime: Math.max(stage.maxTime, ghost.maxTime) };
+}
+
 function fadeColor(color: string): string {
   return /^#[0-9a-fA-F]{6}$/.test(color) ? `${color}${OVERLAY_ALPHA}` : color;
 }

@@ -1,8 +1,12 @@
 import type { MachineState, RecipeDraft } from '../api/types';
-import type { StageReason } from '../domain/liveStageReason';
 import type { TopbarViewModel } from '../render/topbarPresentation';
 import { icon } from '../components/icons';
 import { escapeAttr, escapeHtml } from '../components/html';
+import { renderBrewScreen, type BrewStageModel } from './brewScreen';
+import { renderStageRail, type LiveStagesView } from './stageRail';
+
+export { renderStageRail } from './stageRail';
+export type { LiveStageView, LiveStagesView } from './stageRail';
 
 export interface WorkbenchTopbarViewModel {
   /** Complete atomic presentation for the morph-opaque telemetry island. */
@@ -58,27 +62,9 @@ export interface WorkbenchViewModel {
   hero: WorkbenchHeroViewModel;
   recipe: WorkbenchRecipeViewModel;
   /** The brew screen's stage (profile phases, last-shot graph, earlier shots). */
-  stageHtml: string;
-}
-
-export interface LiveStageView {
-  /** Step name, e.g. "Preinfusion", "Pour", "Decline". */
-  name: string;
-  /**
-   * The actual reason this stage advanced (e.g. "weight 18.2 g",
-   * "pressure 4.2 bar", "9.8s elapsed") — from the gateway's shotState
-   * decision, described with handoff telemetry for firmware-side exits.
-   * The kind picks the chip tint (series colors for advances, semantic
-   * goal/stop/warn for the final stop). Null until the stage has handed off.
-   */
-  reason: StageReason | null;
-}
-
-export interface LiveStagesView {
-  /** Every profile step, in order. */
-  steps: LiveStageView[];
-  /** Index of the stage the machine is currently in, or null when unknown. */
-  currentIndex: number | null;
+  stage: BrewStageModel;
+  /** Post-shot panel shown beside the chart in place of the last-shot read-out. */
+  afterHtml?: string;
 }
 
 export interface LivePanelViewModel {
@@ -91,21 +77,11 @@ export interface LivePanelViewModel {
   stages: LiveStagesView | null;
 }
 
-type EditField = 'dose' | 'yield' | 'ratio' | 'grinderSetting' | 'temperature';
-
 export function renderWorkbench(model: WorkbenchViewModel): string {
   return `
     ${renderTopbar(model.topbar)}
     <main class="workbench">
-      <section class="surface brew-layout">
-        <aside class="brew-rail panel" aria-label="Recipe">
-          ${renderHero(model.hero)}
-          ${renderRecipeEditor(model.recipe)}
-        </aside>
-        <section class="brew-stage">
-          ${model.stageHtml}
-        </section>
-      </section>
+      ${renderBrewScreen({ hero: model.hero, recipe: model.recipe, stage: model.stage, afterHtml: model.afterHtml })}
     </main>
   `;
 }
@@ -205,61 +181,6 @@ export function renderTopbar(model: WorkbenchTopbarViewModel): string {
   `;
 }
 
-// The hero row is one shared hit area for the bean picker (the wrapper div
-// carries the action, so gaps between children still open it) with the
-// rotation dock opting out via its own switch-bean action. The title and
-// facts are real buttons so the picker stays reachable for keyboard/AT users.
-// Brew (Sid) shows only the current bean: the model still carries the rotation
-// but the view no longer draws the one-tap switch buttons.
-export function renderHero(model: WorkbenchHeroViewModel): string {
-  return `
-    <div class="hero panel" data-action="open-bean-picker">
-      <button class="hero-open" data-action="open-bean-picker" aria-label="Choose bean" title="Choose bean">
-        <span class="bean-title">
-          <span class="bean-name">${escapeHtml(model.beanName)}</span>
-          ${model.roaster ? `<span class="bean-roaster">${escapeHtml(model.roaster)}</span>` : ''}
-          ${icon('chevron-down')}
-        </span>
-      </button>
-      <button class="hero-facts" data-action="open-bean-picker" aria-label="Choose bean" title="Choose bean">
-        ${model.remaining ? `<span class="hero-remaining">${escapeHtml(model.remaining)}</span>` : ''}
-        ${model.shotsLeft ? `<span class="hero-shots">${escapeHtml(model.shotsLeft)}</span>` : ''}
-        ${(model.remaining || model.shotsLeft) && model.age ? '<span class="hero-divider" aria-hidden="true"></span>' : ''}
-        ${model.age ? `<span class="hero-roast">${escapeHtml(model.age)}</span>` : ''}
-      </button>
-    </div>
-  `;
-}
-
-// Which recipe control carries a staged Derek change, per dial-in parameter.
-// Profile-level knobs (peak pressure, preinfusion) live in the profile cell.
-function derekMarkFor(tweak: WorkbenchRecipeViewModel['derekTweak'], control: string): boolean {
-  const parameter = tweak?.parameter;
-  if (!parameter) return false;
-  if (control === 'dose' || control === 'yield' || control === 'grind') {
-    return parameter === (control === 'grind' ? 'grind' : control);
-  }
-  if (control === 'temp') return parameter === 'brew_temperature';
-  return control === 'profile' && !['grind', 'dose', 'yield', 'brew_temperature'].includes(parameter);
-}
-
-export function renderRecipeEditor(model: WorkbenchRecipeViewModel): string {
-  const draft = model.draft;
-  const mark = (control: string) => (derekMarkFor(model.derekTweak, control) ? ' derek-changed' : '');
-  return `
-    <section class="recipe-grid">
-      ${controlDose(draft.dose, mark('dose'))}
-      ${controlNumber('Yield', 'yield', draft.yield, 1, mark('yield'), model.weightStopDisabled === true
-        ? { text: 'no auto-stop', title: 'This profile turns stop-at-weight off (stop at weight 0), so the shot will not stop at the yield.' }
-        : null)}
-      ${controlTemp(model.brewTempLabel, mark('temp'))}
-      ${controlRatio(model.ratioLabel)}
-      ${controlPourFlow(model.pourFlowLabel ?? null)}
-      ${controlProfile(draft.profileTitle ?? 'No profile', model.derekTweak, mark('profile'), draft.grinderSetting)}
-    </section>
-  `;
-}
-
 // Fallback shot trigger for machines without a GHC (and the simulator/demo).
 // The steam/flush/hot-water fallbacks live on the machine page's lanes; the
 // shot stays up here because brewing is the workbench's own live view.
@@ -283,110 +204,6 @@ function renderShotCommand(model: WorkbenchTopbarViewModel['machineCommands']): 
   `;
 }
 
-function controlNumber(
-  label: string,
-  field: EditField,
-  value: number | null | undefined,
-  step: number,
-  markClass = '',
-  note: { text: string; title: string } | null = null
-): string {
-  return `
-    <div class="control panel${markClass}">
-      <label>${escapeHtml(label)}${note ? ` <span class="control-note" title="${escapeAttr(note.title)}">${escapeHtml(note.text)}</span>` : ''}</label>
-      <div class="stepper compact-stepper">
-        <button data-action="adjust" data-field="${field}" data-delta="${-step}" aria-label="Decrease ${escapeAttr(label)}">${icon('minus')}</button>
-        <button class="value-button" data-action="edit-field" data-field="${field}">${escapeHtml(value == null ? '--' : value.toString())}</button>
-        <button data-action="adjust" data-field="${field}" data-delta="${step}" aria-label="Increase ${escapeAttr(label)}">${icon('plus')}</button>
-      </div>
-    </div>
-  `;
-}
-
-// Dose stepper plus a "use scale" action: weigh the beans on the connected
-// scale, tap it, and the scale reading becomes the dose.
-function controlDose(value: number | null | undefined, markClass = ''): string {
-  return `
-    <div class="control panel${markClass}">
-      <div class="profile-label-row">
-        <label>Dose</label>
-      </div>
-      <div class="stepper compact-stepper">
-        <button data-action="adjust" data-field="dose" data-delta="-0.5" aria-label="Decrease Dose">${icon('minus')}</button>
-        <button class="value-button" data-action="edit-field" data-field="dose">${escapeHtml(value == null ? '--' : value.toString())}</button>
-        <button data-action="adjust" data-field="dose" data-delta="0.5" aria-label="Increase Dose">${icon('plus')}</button>
-      </div>
-      <button type="button" class="dose-from-scale" data-action="dose-from-scale" title="Set dose to the weight on the scale" aria-label="Set dose to the weight on the scale">${icon('scale')}<span>Use scale</span></button>
-    </div>
-  `;
-}
-
-// The staged-tweak affordance lives in the label row: the profile button
-// already shows the variant's "· derek:" title, so all that's needed is the
-// way back — and the workbench has no vertical room for a separate banner
-// (the surface grid is three fixed rows).
-function controlProfile(
-  title: string,
-  tweak: { summary: string; parameter: string | null } | null | undefined,
-  markClass = '',
-  grind: string | null | undefined = null
-): string {
-  const revert = tweak
-    ? `<button type="button" class="derek-tweak-revert" data-action="derek-revert-tweak" title="${escapeAttr(`Revert: ${tweak.summary}`)}" aria-label="${escapeAttr(`Revert Derek tweak: ${tweak.summary}`)}">${icon('rotate-ccw')}<span>Revert tweak</span></button>`
-    : '';
-  return `
-    <div class="select-control profile-control panel${markClass}">
-      <div class="profile-label-row"><label>Profile</label><span class="profile-label-actions">${revert}</span></div>
-      <button type="button" class="profile-button" data-action="open-profile-picker">
-        <span>${escapeHtml(title)}</span>
-      </button>
-      ${grind ? `<span class="profile-grind">Grind ${escapeHtml(grind)}</span>` : ''}
-    </div>
-  `;
-}
-
-function controlRatio(label: string): string {
-  return `
-    <div class="control panel">
-      <label>Ratio</label>
-      <div class="stepper compact-stepper">
-        <button data-action="adjust" data-field="ratio" data-delta="-0.1" aria-label="Decrease ratio">${icon('minus')}</button>
-        <button class="value-button" data-action="edit-field" data-field="ratio">${escapeHtml(label)}</button>
-        <button data-action="adjust" data-field="ratio" data-delta="0.1" aria-label="Increase ratio">${icon('plus')}</button>
-      </div>
-    </div>
-  `;
-}
-
-function controlPourFlow(label: string | null): string {
-  // Pressure-led profiles have no pour flow to set: keep the row, dimmed.
-  const off = label == null;
-  const dis = off ? ' disabled' : '';
-  return `
-    <div class="control panel pour-flow-control${off ? ' is-off' : ''}">
-      <label>Flow</label>
-      <div class="stepper compact-stepper">
-        <button${dis} data-action="adjust" data-field="pourFlow" data-delta="-0.1" aria-label="Decrease pour flow">${icon('minus')}</button>
-        <button${dis} class="value-button" data-action="edit-field" data-field="pourFlow" title="${off ? 'This profile is pressure-led, so it has no pour flow to set' : 'Pour flow, ml/s'}">${off ? '&ndash;' : escapeHtml(label)}</button>
-        <button${dis} data-action="adjust" data-field="pourFlow" data-delta="0.1" aria-label="Increase pour flow">${icon('plus')}</button>
-      </div>
-    </div>
-  `;
-}
-
-function controlTemp(label: string, markClass = ''): string {
-  return `
-    <div class="control panel${markClass}">
-      <label>Temp</label>
-      <div class="stepper compact-stepper">
-        <button data-action="adjust" data-field="temperature" data-delta="-0.5" aria-label="Decrease temperature">${icon('minus')}</button>
-        <button class="value-button" data-action="edit-field" data-field="temperature">${escapeHtml(label)}</button>
-        <button data-action="adjust" data-field="temperature" data-delta="0.5" aria-label="Increase temperature">${icon('plus')}</button>
-      </div>
-    </div>
-  `;
-}
-
 function topStat(label: string, stat: TopbarViewModel['machine'], id?: string): string {
   const idAttr = id ? ` id="${id}"` : '';
   return `<div class="${escapeAttr(stat.className)}" aria-label="${escapeAttr(stat.ariaLabel)}"><label>${escapeHtml(label)}</label><strong${idAttr}>${escapeHtml(stat.text)}</strong></div>`;
@@ -405,43 +222,4 @@ function topStatButton(label: string, stat: TopbarViewModel['water'], action: st
 function liveReadout(label: string, id: string, value: string, unit = ''): string {
   const suffix = unit ? `<em>${escapeHtml(unit)}</em>` : '';
   return `<div class="live-readout"><label>${escapeHtml(label)}</label><strong id="${id}">${escapeHtml(value)}</strong>${suffix}</div>`;
-}
-
-// Fixed vertical rail of every profile stage, seeded beside the chart; the
-// LiveReadouts owner can rebuild it when an opaque surviving rail receives a
-// different profile, then patches done/current/upcoming states. Hidden
-// (but kept in the DOM for patching) when the profile's steps aren't known.
-// Also reused by the historic shot-stages overlay, which passes its own id.
-export function renderStageRail(
-  stages: LiveStagesView | null,
-  id = 'live-stage-rail'
-): string {
-  const morphSkip = id === 'live-stage-rail' ? ' data-morph-skip="live-stage-rail"' : '';
-  if (!stages || stages.steps.length === 0) {
-    return `<ol class="live-stage-rail" id="${id}"${morphSkip} hidden></ol>`;
-  }
-  const items = stages.steps
-    .map(
-      (step, index) => `
-      <li class="live-stage-item ${stageStateClass(index, stages.currentIndex)}" data-index="${index}">
-        <span class="live-stage-num">${index + 1}</span>
-        <span class="live-stage-text">
-          <span class="live-stage-label">${escapeHtml(step.name)}</span>
-          <span class="live-stage-reason" data-index="${index}"${
-            step.reason ? ` data-kind="${step.reason.kind}"` : ''
-          }>${escapeHtml(step.reason?.text ?? '')}</span>
-        </span>
-      </li>`
-    )
-    .join('');
-  return `<ol class="live-stage-rail" id="${id}"${morphSkip}>${items}</ol>`;
-}
-
-// Timeline state for a rail item: stages before the current one are done,
-// stages after it upcoming. No classes when the current stage is unknown.
-function stageStateClass(index: number, currentIndex: number | null): string {
-  if (currentIndex == null) return '';
-  if (index < currentIndex) return 'done';
-  if (index === currentIndex) return 'current';
-  return 'upcoming';
 }

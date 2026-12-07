@@ -110,7 +110,7 @@ function finiteNonNegativeInteger(value: number): number {
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
 }
 
-const MARGIN_DETAILED = { top: 18, right: 22, bottom: 58, left: 42 };
+const MARGIN_DETAILED = { top: 18, right: 38, bottom: 58, left: 42 };
 const MARGIN_COMPACT = { top: 7, right: 7, bottom: 7, left: 7 };
 
 // Chart chrome colors. These are resolved from CSS theme tokens at draw time
@@ -272,6 +272,8 @@ export function hoverValueText(key: ShotGraphSeriesKey, value: number): string {
       return `${value.toFixed(1)} ml/s`;
     case 'weightFlow':
       return `${value.toFixed(1)} g/s`;
+    case 'weight':
+      return `${(value * 4).toFixed(1)} g`;
     case 'groupTemperature':
     case 'targetTemperature':
       return `${(value * 10).toFixed(1)}°C`;
@@ -824,6 +826,13 @@ export class LiveChart {
     for (let i = 0; i < yTicks.length; i += 1) {
       const y = projectY(yTicks[i]!, model.maxY, plot);
       ctx.fillText(formatTick(yTicks[i]!), plot.x - 10, y + 4);
+    }
+    if (model.rightAxis) {
+      ctx.textAlign = 'left';
+      for (let i = 0; i < yTicks.length; i += 1) {
+        const y = projectY(yTicks[i]!, model.maxY, plot);
+        ctx.fillText(formatTick(yTicks[i]! * model.rightAxis.factor), plot.x + plot.width + 8, y + 4);
+      }
     }
   }
 

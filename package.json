@@ -1,0 +1,41 @@
+{
+  "name": "beanie",
+  "version": "0.3.10-sid.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:lan": "vite --host 0.0.0.0",
+    "dev:local": "GATEWAY_HOST=localhost:8080 npm run dev",
+    "skin:shim": "node scripts/install-dev-shim.mjs",
+    "skin:dev": "npm run skin:shim && npm run dev",
+    "skin:shim:device": "node scripts/install-dev-shim-device.mjs",
+    "skin:dev:device": "npm run skin:shim:device && npm run dev:lan",
+    "skin:shim:zip": "node scripts/build-shim-zip.mjs --no-serve",
+    "skin:shim:zip:lan": "node scripts/build-shim-zip.mjs",
+    "skin:deploy": "npm run build && npm run validate:manifest && node scripts/deploy-skin.mjs",
+    "build": "tsc --noEmit && GIT_COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo dev) vite build",
+    "preview": "vite preview",
+    "preview:lan": "vite preview --host 0.0.0.0",
+    "test": "tsx src/test/runAll.ts",
+    "test:browser": "playwright test",
+    "validate:manifest": "node scripts/validate-manifest.mjs",
+    "release": "node scripts/release-tag.mjs",
+    "release:tag": "node scripts/release-tag.mjs",
+    "release:zip": "rm -f beanie-v$npm_package_version.zip && npm run build && npm run validate:manifest && (cd dist && zip -r ../beanie-v$npm_package_version.zip . -x '*.DS_Store' '*/.DS_Store')",
+    "seed:decent": "node scripts/seed-decent-db.mjs"
+  },
+  "dependencies": {
+    "@types/qrcode-generator": "^0.0.16",
+    "lucide": "^0.475.0",
+    "morphdom": "^2.7.8",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.61.1",
+    "@types/node": "^25.9.2",
+    "tsx": "^4.22.4",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7"
+  }
+}

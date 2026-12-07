@@ -1,0 +1,8 @@
+{
+  "id": "beanie-sid",
+  "name": "Beanie (Sid)",
+  "description": "Beanie 0.3.10 with a \"Use scale\" button that sets the dose from the scale reading.",
+  "version": "0.3.10-sid.1",
+  "author": "Gilad",
+  "repository": "https://github.com/giladger/beanie"
+}

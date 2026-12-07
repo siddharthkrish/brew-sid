@@ -1,3 +1,14 @@
+# Brew (Sid)
+
+A brew-first skin for the Decent DE1, built on [Beanie](https://github.com/giladger/Beanie) by giladger
+(forked from 0.3.10). It keeps Beanie's settings, bean inventory and Derek integration and replaces
+the home screen with a recipe rail beside a stage: the profile's phases, the graph of the selected shot,
+the last shot's numbers and a strip of earlier shots. History is its own page. Beanie's original README follows.
+
+Install from GitHub in Decent.app's skin installer with `siddharthkrish/brew-sid`.
+
+---
+
 # Beanie
 
 <img src="docs/icon.png" alt="Beanie coffee bean icon" width="240" />

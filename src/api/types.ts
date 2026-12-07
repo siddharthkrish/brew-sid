@@ -333,6 +333,8 @@ export interface RecipeDraft {
   grinderModel?: string | null;
   grinderSetting?: string | null;
   brewTemp?: number | null;
+  /** Flow target (ml/s) of the profile's pour step; null when the profile does not pour at a set flow. */
+  pourFlow?: number | null;
   sourceShotId?: string | null;
   sourceLabel?: string | null;
 }

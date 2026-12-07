@@ -1,6 +1,6 @@
 {
   "name": "beanie",
-  "version": "0.4.1-sid.1",
+  "version": "0.4.2-sid.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -26,6 +26,7 @@
     "seed:decent": "node scripts/seed-decent-db.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "@types/qrcode-generator": "^0.0.16",
     "lucide": "^0.475.0",
     "morphdom": "^2.7.8",

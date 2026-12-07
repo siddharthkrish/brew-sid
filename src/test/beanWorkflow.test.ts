@@ -8,6 +8,7 @@ import {
   normalizeDraft,
   profileBaseTemperature,
   profileDisablesWeightStop,
+  profilePourFlow,
   ratioFor,
   recipeFromShot,
   recipeFromWorkflow,
@@ -15,6 +16,7 @@ import {
   selectInitialBean,
   shotFreshnessBadgeLabel,
   shotFilterForBean,
+  withProfilePourFlow,
   withProfileTemperature,
   yieldForRatio
 } from '../domain/beanWorkflow';
@@ -341,6 +343,46 @@ run('shifts every profile temperature by the same delta', () => {
   const steps = shifted.steps as Array<{ temperature: number }>;
   equal(steps[0]!.temperature, 91);
   equal(steps[1]!.temperature, 95);
+});
+
+run('reads and sets the pour flow of a profile that ends on a flow step', () => {
+  const profile: Profile = {
+    title: 'Constant flow',
+    steps: [
+      { name: 'fill', pump: 'flow', flow: 6 },
+      { name: 'soak', pump: 'pressure', pressure: 2 },
+      { name: 'flat flow', pump: 'flow', flow: 1.5 }
+    ] as unknown[]
+  };
+  equal(profilePourFlow(profile), 1.5);
+  const next = withProfilePourFlow(profile, 1.34);
+  equal(profilePourFlow(next), 1.3);
+  const steps = next.steps as Array<{ flow?: number }>;
+  equal(steps[0]!.flow, 6);
+  equal(profilePourFlow(profile), 1.5);
+  equal(profilePourFlow(withProfilePourFlow(profile, 99)), 10);
+});
+
+run('has no pour flow when the profile ends on a pressure step', () => {
+  const profile: Profile = {
+    title: 'Pressure finish',
+    steps: [
+      { name: 'fill', pump: 'flow', flow: 6 },
+      { name: 'pour', pump: 'pressure', pressure: 9 }
+    ] as unknown[]
+  };
+  equal(profilePourFlow(profile), null);
+  equal(withProfilePourFlow(profile, 2), profile);
+  equal(profilePourFlow(null), null);
+});
+
+run('buildWorkflowUpdate sends the adjusted pour flow in the profile', () => {
+  const profile: Profile = {
+    title: 'Constant flow',
+    steps: [{ name: 'soak', pump: 'pressure', pressure: 2 }, { name: 'flat flow', pump: 'flow', flow: 1.5 }] as unknown[]
+  };
+  const update = buildWorkflowUpdate(beans[1]!, null, { profile, pourFlow: 1.3 }, null);
+  equal(profilePourFlow(update.profile), 1.3);
 });
 
 run('treats tank_temperature 0 as off and uses step temps as the base', () => {

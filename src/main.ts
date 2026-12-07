@@ -1,5 +1,6 @@
 import { BeanieApp } from './app';
 import { renderBootstrapFailure } from './render/bootstrapFailure';
+import '@fontsource-variable/schibsted-grotesk';
 import './styles.css';
 import './brew.css';
 

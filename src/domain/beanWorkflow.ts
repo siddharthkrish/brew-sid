@@ -117,6 +117,7 @@ export function recipeFromWorkflow(workflow: Workflow | null): RecipeDraft {
     profileTitle: workflow?.profile?.title ?? null,
     profile: workflow?.profile ?? null,
     brewTemp: profileBaseTemperature(workflow?.profile),
+    pourFlow: profilePourFlow(workflow?.profile),
     dose: numberOrNull(ctx?.targetDoseWeight),
     // A stored 0 is the stop-at-weight OFF marker written for profiles that
     // disable weight stops (see buildWorkflowUpdate), not a 0 g recipe —
@@ -159,6 +160,7 @@ export function recipeFromShot(
     profileTitle: workflow?.profile?.title ?? null,
     profile: workflow?.profile ?? null,
     brewTemp: profileBaseTemperature(workflow?.profile),
+    pourFlow: profilePourFlow(workflow?.profile),
     dose: prefer === 'planned'
       ? firstPositive(plannedDose, actualDose)
       : firstPositive(actualDose, plannedDose),
@@ -268,6 +270,9 @@ export function buildWorkflowUpdate(
   if (profile && draft.brewTemp != null) {
     profile = withProfileTemperature(profile, draft.brewTemp);
   }
+  if (profile && draft.pourFlow != null) {
+    profile = withProfilePourFlow(profile, draft.pourFlow);
+  }
   return {
     ...(base ?? {}),
     name: beanLabel(bean),
@@ -310,6 +315,31 @@ export function profileBaseTemperature(profile: Profile | null | undefined): num
   }
   const temps = stepTemperatures(profile);
   return temps.length === 0 ? null : Math.max(...temps);
+}
+
+// The pour step is the profile's last step when that step is flow-controlled
+// (a constant-flow profile's "flat flow" step). Profiles that end on a pressure
+// step have no single pour flow, so the dial-in surface hides the control.
+function pourStep(profile: Profile | null | undefined): Record<string, unknown> | null {
+  if (!profile || !Array.isArray(profile.steps) || profile.steps.length === 0) return null;
+  const step = profile.steps[profile.steps.length - 1];
+  if (step == null || typeof step !== 'object') return null;
+  const record = step as Record<string, unknown>;
+  return record.pump === 'flow' && typeof record.flow === 'number' && Number.isFinite(record.flow) ? record : null;
+}
+
+export function profilePourFlow(profile: Profile | null | undefined): number | null {
+  const step = pourStep(profile);
+  return step == null ? null : (step.flow as number);
+}
+
+export function withProfilePourFlow(profile: Profile, target: number): Profile {
+  if (pourStep(profile) == null || !Number.isFinite(target)) return profile;
+  const flow = Math.round(Math.min(10, Math.max(0.1, target)) * 10) / 10;
+  const steps = (profile.steps as unknown[]).map((step, index, all) =>
+    index === all.length - 1 ? { ...(step as Record<string, unknown>), flow } : step
+  );
+  return { ...profile, steps } as Profile;
 }
 
 export function withProfileTemperature(profile: Profile, targetBase: number): Profile {

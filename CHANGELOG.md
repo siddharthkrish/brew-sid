@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.4.2-sid.1 - 2026-12-07
+
+- Pour flow is a dial on the recipe rail. For a profile that ends on a flow-controlled
+  step (like Constant Flow - Sid's flat flow), the - and + buttons change that step's
+  flow in 0.1 ml/s steps and the next shot uses it, the same way the temperature dial
+  works. Profiles that end on a pressure step don't show the dial.
+- The Ready pill under the stage is gone, since shots start on the machine. The earlier
+  shots now fill two rows under the graph.
+- The Use scale button no longer has the ratio divider running through it.
+- Schibsted Grotesk is bundled with the skin, so the type no longer depends on the
+  tablet having the font.
+
 ## v0.4.1-sid.1 - 2026-12-07
 
 - Brew (Sid) replaces Beanie's home screen with a recipe rail beside a stage. The

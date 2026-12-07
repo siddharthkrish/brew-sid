@@ -2,7 +2,7 @@
   "id": "brew-sid",
   "name": "Brew (Sid)",
   "description": "A brew-first Beanie skin: recipe rail, phase strip, big cup weight, with Beanie settings and history underneath.",
-  "version": "0.4.1-sid.1",
+  "version": "0.4.2-sid.1",
   "author": "Gilad",
   "repository": "https://github.com/siddharthkrish/brew-sid"
 }

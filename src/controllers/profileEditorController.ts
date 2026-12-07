@@ -269,6 +269,7 @@ export function selectProfileForDraft(input: SelectProfileForDraftInput): Select
     draft.profile = record.profile;
     draft.profileTitle = record.profile.title ?? null;
     draft.brewTemp = null;
+    draft.pourFlow = null;
   }
   return {
     draft: normalizeDraft(draft, input.profiles, input.grinders),

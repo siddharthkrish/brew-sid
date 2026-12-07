@@ -7,8 +7,8 @@ import {
 import { escapeAttr, escapeHtml } from './html';
 import { icon } from './icons';
 
-export type InputDialogKind = 'dose' | 'yield' | 'ratio' | 'grind' | 'temperature';
-export type InputDialogField = 'dose' | 'yield' | 'ratio' | 'grinderSetting' | 'temperature';
+export type InputDialogKind = 'dose' | 'yield' | 'ratio' | 'grind' | 'temperature' | 'pourFlow';
+export type InputDialogField = 'dose' | 'yield' | 'ratio' | 'grinderSetting' | 'temperature' | 'pourFlow';
 
 export interface InputDialogChoice {
   id: string;
@@ -127,6 +127,19 @@ const presets: Record<InputDialogKind, InputDialogPreset> = {
     min: 0,
     max: 9999,
     maxLength: 7,
+    allowDecimal: true
+  },
+  pourFlow: {
+    title: 'Pour flow',
+    unit: 'ml/s',
+    helper: 'Input flow between 0.1 and 10',
+    defaultValue: '1.5',
+    step: 0.1,
+    bigStep: 0.5,
+    digits: 1,
+    min: 0.1,
+    max: 10,
+    maxLength: 4,
     allowDecimal: true
   },
   temperature: {

@@ -43,6 +43,8 @@ export interface WorkbenchRecipeViewModel {
   grinderStep: number;
   ratioLabel: string;
   brewTempLabel: string;
+  /** Pour step flow in ml/s, or null when the profile has no flow-controlled pour. */
+  pourFlowLabel?: string | null;
   /** A Derek change is staged for the next shot; offers one-tap revert and
    * highlights the control carrying the changed value. */
   derekTweak?: { summary: string; parameter: string | null } | null;
@@ -264,6 +266,7 @@ export function renderRecipeEditor(model: WorkbenchRecipeViewModel): string {
         ? { text: 'no auto-stop', title: 'This profile turns stop-at-weight off (stop at weight 0), so the shot will not stop at the yield.' }
         : null)}
       ${controlRatio(model.ratioLabel)}
+      ${model.pourFlowLabel == null ? '' : controlPourFlow(model.pourFlowLabel)}
       ${controlTemp(model.brewTempLabel, mark('temp'))}
       ${controlGrind(draft.grinderSetting ?? '--', model.grinderStep, mark('grind'))}
       ${controlProfile(draft.profileTitle ?? 'No profile', model.derekTweak, mark('profile'))}
@@ -375,6 +378,19 @@ function controlRatio(label: string): string {
         <button data-action="adjust" data-field="ratio" data-delta="-0.1" aria-label="Decrease ratio">${icon('minus')}</button>
         <button class="value-button" data-action="edit-field" data-field="ratio">${escapeHtml(label)}</button>
         <button data-action="adjust" data-field="ratio" data-delta="0.1" aria-label="Increase ratio">${icon('plus')}</button>
+      </div>
+    </div>
+  `;
+}
+
+function controlPourFlow(label: string): string {
+  return `
+    <div class="control panel pour-flow-control">
+      <label>Pour flow <span class="control-unit">ml/s</span></label>
+      <div class="stepper compact-stepper">
+        <button data-action="adjust" data-field="pourFlow" data-delta="-0.1" aria-label="Decrease pour flow">${icon('minus')}</button>
+        <button class="value-button" data-action="edit-field" data-field="pourFlow">${escapeHtml(label)}</button>
+        <button data-action="adjust" data-field="pourFlow" data-delta="0.1" aria-label="Increase pour flow">${icon('plus')}</button>
       </div>
     </div>
   `;

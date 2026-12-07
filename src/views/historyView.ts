@@ -369,10 +369,6 @@ export interface HomeStageInput {
   detailShotId: string | null;
   compareShotId: string | null;
   stages: LiveStagesView | null;
-  /** Machine status word, e.g. "Ready". */
-  status: string;
-  /** True when this machine cannot start a shot from the skin (GHC present). */
-  startsOnMachine: boolean;
 }
 
 export function renderHomeStage(input: HomeStageInput): string {
@@ -394,13 +390,9 @@ export function renderHomeStage(input: HomeStageInput): string {
         ${selected ? renderStageReadout(selected) : ''}
       </div>
       <div class="stage-bottom">
-        <div class="stage-status" role="status">
-          <strong>${escapeHtml(input.status)}</strong>
-          <span>${input.startsOnMachine ? 'Start the shot on the machine.' : 'Ready for a shot.'}</span>
-        </div>
         <div class="stage-earlier" aria-label="Earlier shots">
           ${history
-            .slice(0, 6)
+            .slice(0, 8)
             .map((shot) => renderEarlierTile(shot, shot.id === selected?.id))
             .join('')}
         </div>

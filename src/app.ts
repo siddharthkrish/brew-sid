@@ -73,6 +73,7 @@ import {
   normalizeDraft,
   parseNumberInput,
   profileBaseTemperature,
+  profilePourFlow,
   profileDisablesWeightStop,
   ratioFor,
   recipeFromWorkflow,
@@ -495,7 +496,7 @@ import {
   type ShotEditField
 } from './domain/shotEditModel';
 
-type EditField = 'dose' | 'yield' | 'ratio' | 'grinderSetting' | 'temperature';
+type EditField = 'dose' | 'yield' | 'ratio' | 'grinderSetting' | 'temperature' | 'pourFlow';
 type ApplyState = 'idle' | 'pending' | 'applied' | 'failed' | 'stale';
 // 'starting' = machine ramping up (substate preparingForShot), before flow;
 // 'active' = actually flowing (substate pouring); 'purging' = flow stopped but
@@ -5863,6 +5864,11 @@ export class BeanieApp {
       const current = this.brewTempValue() ?? 93;
       draft.brewTemp = round(current + delta, 1);
     }
+    if (field === 'pourFlow') {
+      const current = this.pourFlowValue();
+      if (current == null) return;
+      draft.pourFlow = round(Math.min(10, Math.max(0.1, current + delta)), 1);
+    }
     this.setState({ draft, ...this.clearDerekTweakOnEdit(field), status: 'Draft changed' });
     this.scheduleApply();
   }
@@ -5895,7 +5901,9 @@ export class BeanieApp {
             ? draft.yield?.toString() ?? ''
             : field === 'ratio'
               ? ratioFor(draft.dose, draft.yield)?.toFixed(1) ?? ''
-              : this.brewTempValue()?.toFixed(1) ?? '';
+              : field === 'pourFlow'
+                ? this.pourFlowValue()?.toFixed(1) ?? ''
+                : this.brewTempValue()?.toFixed(1) ?? '';
     const step =
       field === 'dose'
         ? 0.5
@@ -5905,9 +5913,17 @@ export class BeanieApp {
             ? 0.1
             : field === 'temperature'
               ? 0.5
-              : this.grinderStep();
+              : field === 'pourFlow'
+                ? 0.1
+                : this.grinderStep();
     const title =
-      field === 'grinderSetting' ? 'Grind' : field === 'temperature' ? 'Temp' : capitalize(field);
+      field === 'grinderSetting'
+        ? 'Grind'
+        : field === 'temperature'
+          ? 'Temp'
+          : field === 'pourFlow'
+            ? 'Pour flow'
+            : capitalize(field);
 
     this.setState({
       modal: 'edit-number',
@@ -5938,6 +5954,7 @@ export class BeanieApp {
       if (nextYield != null) draft.yield = nextYield;
     }
     if (field === 'temperature') draft.brewTemp = parseNumberInput(rawValue);
+    if (field === 'pourFlow') draft.pourFlow = parseNumberInput(rawValue);
     this.setState({ draft, status: 'Draft changed' });
     this.scheduleApply();
   }
@@ -6420,6 +6437,7 @@ export class BeanieApp {
       if (nextYield != null) draft.yield = nextYield;
     }
     if (dialog.field === 'temperature') draft.brewTemp = parseNumberInput(value);
+    if (dialog.field === 'pourFlow') draft.pourFlow = parseNumberInput(value);
     rememberInputDialogValue(dialog.kind, value);
     this.setState({
       draft,
@@ -6585,6 +6603,7 @@ export class BeanieApp {
         grinderStep: this.grinderStep(),
         ratioLabel: formatRatio(ratioFor(draft.dose, draft.yield)),
         brewTempLabel: brewTemp == null ? '--' : `${brewTemp.toFixed(1)}`,
+        pourFlowLabel: this.pourFlowValue() == null ? null : this.pourFlowValue()!.toFixed(1),
         derekTweak: this.state.derekTweakChip
           ? {
               summary: this.state.derekTweakChip.summary,
@@ -6600,9 +6619,7 @@ export class BeanieApp {
         shots: this.state.shots,
         detailShotId: this.state.detailShotId,
         compareShotId: this.state.compareShotId,
-        stages: this.liveStagesView(),
-        status: topbarStats.machine.text,
-        startsOnMachine: !machineCommandsAvailable(this.state.demo, this.state.machineInfo)
+        stages: this.liveStagesView()
       })
     });
   }
@@ -6881,6 +6898,12 @@ export class BeanieApp {
       showLoadHint: shouldShowSecondTapHint('profile')
     };
     return this.isPhoneLayout() ? renderPhoneProfilePickerPage(model) : renderProfilePickerPage(model);
+  }
+
+  private pourFlowValue(): number | null {
+    const draft = this.state.draft;
+    if (draft.pourFlow != null) return draft.pourFlow;
+    return profilePourFlow(draft.profile ?? null);
   }
 
   private brewTempValue(): number | null {

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.5-sid.1 - 2026-12-07
+
+- Every dial in the recipe rail now has its own row, in the order Dose, Yield, Temp, Ratio,
+  Pour flow. Use scale sits beside Dose. The rail is 352 px wide so the numbers no longer
+  overlap the minus and plus buttons.
+
 ## v0.4.4-sid.1 - 2026-12-07
 
 - The recipe rail now fits a 690 px tall tablet without scrolling. Before, the panel was

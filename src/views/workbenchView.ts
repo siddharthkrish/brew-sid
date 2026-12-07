@@ -265,9 +265,9 @@ export function renderRecipeEditor(model: WorkbenchRecipeViewModel): string {
       ${controlNumber('Yield', 'yield', draft.yield, 1, mark('yield'), model.weightStopDisabled === true
         ? { text: 'no auto-stop', title: 'This profile turns stop-at-weight off (stop at weight 0), so the shot will not stop at the yield.' }
         : null)}
+      ${controlTemp(model.brewTempLabel, mark('temp'))}
       ${controlRatio(model.ratioLabel)}
       ${model.pourFlowLabel == null ? '' : controlPourFlow(model.pourFlowLabel)}
-      ${controlTemp(model.brewTempLabel, mark('temp'))}
       ${controlProfile(draft.profileTitle ?? 'No profile', model.derekTweak, mark('profile'), draft.grinderSetting)}
     </section>
   `;

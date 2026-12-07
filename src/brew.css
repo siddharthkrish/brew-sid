@@ -88,7 +88,7 @@ body,
 /* Recipe rail: sized so the whole recipe fits a 690 px tall tablet without scrolling.
    Nothing in it may shrink; if a screen is shorter still, the rail scrolls as a unit. */
 .surface.brew-layout {
-  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-columns: 352px minmax(0, 1fr);
 }
 
 .brew-rail {
@@ -183,35 +183,51 @@ body,
 .brew-rail .recipe-grid {
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px 14px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
   padding: 16px 0 0;
   border: 0;
   border-top: 1px solid var(--line);
 }
 
-.brew-rail .recipe-grid > * {
-  align-self: start;
-}
-
-.brew-rail .recipe-grid > :nth-child(3),
 .brew-rail .recipe-grid > :last-child {
-  grid-column: 1 / -1;
-}
-
-.brew-rail .recipe-grid > :last-child {
-  padding-top: 12px;
+  margin-top: 4px;
+  padding-top: 14px;
   border-top: 1px solid var(--line);
 }
 
-.brew-rail .control,
-.brew-rail .select-control {
-  display: flex;
-  flex-direction: column;
+/* A dial is a row: its name on the left, minus / number / plus beside it.
+   Dose carries the Use scale button in the same row. */
+.brew-rail .recipe-grid > .control {
+  display: grid;
+  grid-template-columns: 58px 132px auto;
+  align-items: center;
+  column-gap: 8px;
   min-height: 0;
   padding: 0;
   border: 0;
+  overflow: visible;
+}
+
+.brew-rail .recipe-grid > .control > label,
+.brew-rail .recipe-grid > .control > .profile-label-row {
+  grid-column: 1;
+}
+
+.brew-rail .recipe-grid > .control > .compact-stepper {
+  grid-column: 2;
+}
+
+.brew-rail .recipe-grid > .control > .dose-from-scale {
+  grid-column: 3;
+}
+
+.brew-rail .recipe-grid > .select-control {
+  display: flex;
+  flex-direction: column;
   gap: 4px;
+  padding: 0;
+  border: 0;
   overflow: visible;
 }
 
@@ -229,7 +245,7 @@ body,
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) 40px;
   align-items: center;
-  gap: 2px;
+  gap: 0;
 }
 
 .brew-rail .compact-stepper .value-button {
@@ -240,7 +256,7 @@ body,
   border: 0;
   background: transparent;
   text-align: center;
-  font-size: 31px;
+  font-size: 27px;
   font-weight: 300;
   letter-spacing: -0.03em;
   line-height: 1;
@@ -272,32 +288,27 @@ body,
   background: color-mix(in srgb, var(--ink) 16%, transparent);
 }
 
-/* Ratio is a single row: label, number, plus and minus. */
-.brew-rail .recipe-grid > :nth-child(3) {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0 12px;
-}
-
-.brew-rail .recipe-grid > :nth-child(3) .compact-stepper {
-  grid-template-columns: 40px minmax(0, 1fr) 40px;
-}
-
 .brew-rail .dose-from-scale {
-  width: 100%;
-  height: 38px;
-  margin-top: 4px;
+  height: 34px;
+  min-width: 0;
+  width: auto;
+  justify-self: start;
+  padding: 0 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   border: 1.5px solid var(--ink);
   border-radius: 10px;
   background: transparent;
   color: var(--ink);
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.brew-rail .dose-from-scale .icon,
+.brew-rail .dose-from-scale svg {
+  display: none;
 }
 
 .brew-rail .dose-from-scale:hover {
@@ -622,7 +633,7 @@ body,
 /* ---- The live shot takes over the stage; the recipe rail stays in view ---- */
 @media (min-width: 1001px) {
   .live-panel {
-    inset: var(--topbar) 24px 24px 364px;
+    inset: var(--topbar) 24px 24px 396px;
     padding: 0;
     background: transparent;
     backdrop-filter: none;
@@ -644,3 +655,5 @@ body,
   font-size: 13px;
   color: var(--muted);
 }
+
+.brew-rail .pour-flow-control .control-unit { display: none; }

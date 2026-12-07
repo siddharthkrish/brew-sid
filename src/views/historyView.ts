@@ -8,7 +8,10 @@ import {
   recipeFromShot,
   shotFreshnessBadgeForShot
 } from '../domain/beanWorkflow';
-import { isDerekedShot } from '../domain/derekShot';
+import { isDerekedShot, latestDerekAnswer } from '../domain/derekShot';
+import { suggestionTitle } from '../domain/dialIn';
+import { readClaudeNote } from '../domain/claudeNote';
+import { readTaste } from '../domain/shotTaste';
 import { isServiceShot } from '../domain/shotRecord';
 import { decentUploadFact, decentUploadTitle } from '../domain/shotUpload';
 import { buildShotStats, hasShotStats, shotDurationSeconds, type ShotStats } from '../domain/shotStats';
@@ -387,6 +390,8 @@ export interface HomeStageInput {
   detailShotId: string | null;
   compareShotId: string | null;
   stages: LiveStagesView | null;
+  adviceSource?: 'derek' | 'claude';
+  derekEnabled?: boolean;
 }
 
 /** Data for the brew stage: the last shot's read-out and the earlier-shots strip. */
@@ -406,8 +411,57 @@ export function homeStageModel(input: HomeStageInput): BrewStageModel {
       when: stageShotLabel(shot),
       recipe: shotRecipeDisplay(shot, recipeFromShot(shot)),
       spark: sparkPoints(spans[index]!, span),
-      ghost: shot.id === ghost?.id
-    }))
+      ghost: shot.id === ghost?.id,
+      taste: readTaste(shot)
+    })),
+    after: selected ? stageAfter(selected, history, input) : null
+  };
+}
+
+function stageAfter(shot: ShotRecord, history: ShotRecord[], input: HomeStageInput): NonNullable<BrewStageModel['after']> {
+  const recipe = recipeFromShot(shot);
+  const stats = buildShotStats(shot);
+  const duration = shotDurationSeconds(shot);
+  const notes: string[] = [];
+  if (stats.peakPressure != null) {
+    notes.push(`Pressure peaked at <b>${stats.peakPressure.toFixed(1)} bar</b>${stats.avgFlow != null ? `, flow averaged <b>${stats.avgFlow.toFixed(1)} ml/s</b>` : ''}.`);
+  }
+  if (duration != null) {
+    const others = history
+      .filter((item) => item.id !== shot.id)
+      .map((item) => shotDurationSeconds(item))
+      .filter((value): value is number => value != null)
+      .sort((a, b) => a - b);
+    if (others.length >= 3) {
+      const median = others[Math.floor(others.length / 2)]!;
+      const diff = duration - median;
+      notes.push(
+        Math.abs(diff) < 5
+          ? `<b>${Math.round(duration)} s</b> in total, in line with your other shots.`
+          : `<b>${Math.round(duration)} s</b> in total, ${diff > 0 ? 'slower' : 'faster'} than your other shots (median ${Math.round(median)} s).`
+      );
+    }
+  }
+  const derekAnswer = latestDerekAnswer(shot);
+  const claude = readClaudeNote(shot);
+  return {
+    shotId: shot.id,
+    weight: stats.endWeight == null ? '--' : stats.endWeight.toFixed(1),
+    meta: `${formatGrams(recipe.dose)} in${duration != null ? `, ${Math.round(duration)} s` : ''}`,
+    notes,
+    taste: readTaste(shot),
+    source: input.adviceSource ?? 'derek',
+    derek: {
+      enabled: input.derekEnabled === true,
+      answer: derekAnswer
+        ? {
+            prose: derekAnswer.answer,
+            suggestions: derekAnswer.suggestions.map((suggestion) => suggestionTitle(suggestion)),
+            when: shotDateShortLabel(derekAnswer.at)
+          }
+        : null
+    },
+    claude: claude ? { lines: claude.lines, suggestion: claude.suggestion, when: claude.at ? shotDateShortLabel(claude.at) : null } : null
   };
 }
 

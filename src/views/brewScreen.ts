@@ -21,22 +21,38 @@ export interface BrewStageModel {
   } | null;
   /** Shot drawn dashed behind the chart, e.g. "Dec 6 10:55 AM". */
   ghostLabel: string | null;
-  tiles: Array<{ id: string; when: string; recipe: string; spark: string | null; ghost: boolean }>;
+  tiles: Array<{ id: string; when: string; recipe: string; spark: string | null; ghost: boolean; taste: string | null }>;
+  /** Post-shot panel for the shot on show; null when there is no shot yet. */
+  after: BrewAfterModel | null;
+}
+
+export interface BrewAfterModel {
+  shotId: string;
+  weight: string;
+  meta: string;
+  /** What the shot did, one plain sentence each. */
+  notes: string[];
+  taste: 'sour' | 'good' | 'bitter' | null;
+  source: 'derek' | 'claude';
+  derek: {
+    enabled: boolean;
+    /** Saved Derek answer for this shot, if one was asked for. */
+    answer: { prose: string; suggestions: string[]; when: string | null } | null;
+  };
+  claude: { lines: string[]; suggestion: { title: string; why: string } | null; when: string | null } | null;
 }
 
 export interface BrewScreenModel {
   hero: WorkbenchHeroViewModel;
   recipe: WorkbenchRecipeViewModel;
   stage: BrewStageModel;
-  /** Post-shot panel (taste, Derek, Claude), shown beside the chart when set. */
-  afterHtml?: string;
 }
 
 export function renderBrewScreen(model: BrewScreenModel): string {
   return `
     <section class="bs-layout">
       ${renderBrewRail(model.hero, model.recipe)}
-      ${renderBrewStage(model.stage, model.afterHtml ?? '')}
+      ${renderBrewStage(model.stage)}
     </section>
   `;
 }
@@ -125,20 +141,24 @@ function derekMarkFor(tweak: WorkbenchRecipeViewModel['derekTweak'], control: st
   return control === 'profile' && !['grind', 'dose', 'yield', 'brew_temperature'].includes(parameter);
 }
 
-export function renderBrewStage(stage: BrewStageModel, afterHtml: string): string {
+export function renderBrewStage(stage: BrewStageModel): string {
+  const afterHtml = stage.after ? renderAfter(stage.after) : '';
   return `
     <section class="bs-stage" aria-label="Brew">
       ${renderStageRail(stage.stages, 'home-stage-rail')}
       <div class="bs-chart-row${afterHtml ? ' has-after' : ''}">
-        <div class="bs-chart">
-          ${
-            stage.last
-              ? `<canvas id="detail-canvas" class="live-canvas detail-canvas stage-canvas" data-action="shot-stages" role="button" aria-label="Show shot stages" title="Show shot stages"></canvas>
-                 ${stage.ghostLabel ? `<span class="bs-ghost-chip">Dashed: ${escapeHtml(stage.ghostLabel)}</span>` : ''}`
-              : '<p class="bs-empty">Pull a shot and its graph shows up here.</p>'
-          }
+        <div class="bs-chart-col">
+          <div class="bs-chart">
+            ${
+              stage.last
+                ? `<canvas id="detail-canvas" class="live-canvas detail-canvas stage-canvas" data-action="shot-stages" role="button" aria-label="Show shot stages" title="Show shot stages"></canvas>
+                   ${stage.ghostLabel ? `<span class="bs-ghost-chip">Dashed: ${escapeHtml(stage.ghostLabel)}</span>` : ''}`
+                : '<p class="bs-empty">Pull a shot and its graph shows up here.</p>'
+            }
+          </div>
+          ${stage.after && stage.after.notes.length > 0 ? `<div class="bs-notes"><h3>What the shot did</h3><ul>${stage.after.notes.map((note) => `<li>${note}</li>`).join('')}</ul></div>` : ''}
         </div>
-        ${afterHtml || (stage.last ? renderLastShot(stage.last) : '')}
+        ${afterHtml}
       </div>
       <div class="bs-earlier" aria-label="Earlier shots">
         <h2>Earlier</h2>
@@ -148,17 +168,58 @@ export function renderBrewStage(stage: BrewStageModel, afterHtml: string): strin
   `;
 }
 
-function renderLastShot(last: NonNullable<BrewStageModel['last']>): string {
+const TASTE_LABEL = { sour: 'Sour', good: 'Good', bitter: 'Bitter' } as const;
+
+// Post-shot panel: the result, how it tasted, and advice from Derek or Claude.
+function renderAfter(after: BrewAfterModel): string {
+  const seg = (['sour', 'good', 'bitter'] as const)
+    .map(
+      (taste) =>
+        `<button type="button" data-action="set-shot-taste" data-id="${escapeAttr(after.shotId)}" data-value="${taste}" aria-pressed="${after.taste === taste}">${TASTE_LABEL[taste]}</button>`
+    )
+    .join('');
+  const tab = (source: 'derek' | 'claude', label: string, pip: boolean) =>
+    `<button type="button" role="tab" data-action="set-advice-source" data-value="${source}" aria-selected="${after.source === source}">${label}${pip ? '<i class="bs-pip" aria-label="has a note"></i>' : ''}</button>`;
   return `
-    <div class="bs-read">
-      <span class="bs-read-label">${escapeHtml(last.label)}</span>
-      <div class="bs-weight"><strong>${escapeHtml(last.weight)}</strong><small>g</small></div>
-      <span class="bs-read-sub">${escapeHtml(last.sub)}</span>
-      <dl class="bs-facts">
-        ${last.facts.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join('')}
-      </dl>
-    </div>
+    <section class="bs-after" aria-label="Shot result">
+      <div class="bs-result"><b>${escapeHtml(after.weight)}<small>g</small></b><span>${escapeHtml(after.meta)}</span></div>
+      <div class="bs-taste">
+        <h3>How did it taste?</h3>
+        <div class="bs-spectrum" aria-hidden="true"></div>
+        <div class="bs-seg" role="group" aria-label="Taste">${seg}</div>
+      </div>
+      <div class="bs-advice">
+        <div class="bs-tabs" role="tablist" aria-label="Suggestion source">
+          ${tab('derek', 'Derek', after.derek.answer != null)}${tab('claude', 'Claude', after.claude != null)}
+        </div>
+        <div class="bs-advice-body">${after.source === 'derek' ? renderDerek(after) : renderClaude(after)}</div>
+      </div>
+    </section>
   `;
+}
+
+function renderDerek(after: BrewAfterModel): string {
+  const { enabled, answer } = after.derek;
+  if (answer) {
+    return `
+      <p class="bs-prose">${escapeHtml(answer.prose)}</p>
+      ${answer.suggestions.map((title) => `<div class="bs-sg"><b>${escapeHtml(title)}</b></div>`).join('')}
+      <button type="button" class="bs-primary" data-action="derek-dial-in" data-id="${escapeAttr(after.shotId)}">Open Derek to apply</button>
+      <p class="bs-src">Derek${answer.when ? `, ${escapeHtml(answer.when)}` : ''}. Saved on this shot.</p>`;
+  }
+  if (!enabled) return '<p class="bs-empty-note">Derek is not available on this machine.</p>';
+  return `
+    <p class="bs-empty-note">Ask Derek about this shot and he will suggest one change for the next one.</p>
+    <button type="button" class="bs-primary" data-action="derek-dial-in" data-id="${escapeAttr(after.shotId)}">Ask Derek</button>`;
+}
+
+function renderClaude(after: BrewAfterModel): string {
+  const note = after.claude;
+  if (!note) return '<p class="bs-empty-note">Waiting for analysis. In Claude Code, ask it to look at this shot.</p>';
+  return `
+    <ul class="bs-lines">${note.lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>
+    ${note.suggestion ? `<div class="bs-sg"><b>${escapeHtml(note.suggestion.title)}</b>${note.suggestion.why ? `<span>${escapeHtml(note.suggestion.why)}</span>` : ''}</div>` : ''}
+    <p class="bs-src">Claude${note.when ? `, ${escapeHtml(note.when)}` : ''}. Written to the tablet from your analysis session.</p>`;
 }
 
 function renderTile(tile: BrewStageModel['tiles'][number]): string {
@@ -167,7 +228,7 @@ function renderTile(tile: BrewStageModel['tiles'][number]): string {
     : '';
   return `
     <button type="button" class="bs-tile" data-action="set-ghost-shot" data-id="${escapeAttr(tile.id)}" aria-pressed="${tile.ghost}" title="Show this shot dashed behind the graph">
-      <span class="bs-tile-when">${escapeHtml(tile.when)}</span>
+      <span class="bs-tile-when">${escapeHtml(tile.when)}${tile.taste ? ` <b>· ${escapeHtml(tile.taste)}</b>` : ''}</span>
       <span class="bs-tile-recipe">${escapeHtml(tile.recipe)}</span>
       ${spark}
     </button>

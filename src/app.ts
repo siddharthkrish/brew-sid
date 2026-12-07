@@ -706,6 +706,8 @@ export interface AppState {
   gatewayLinkDown: boolean;
   /** Draw the reference shot's curves under the live trace while pulling. */
   liveGhost: boolean;
+  /** Which advice tab the post-shot panel shows. */
+  adviceSource: 'derek' | 'claude';
   /** The Derek dial-in helper modal; null when closed. */
   derek: DerekState | null;
   /** A Derek change is loaded for the next shot; offers one-tap revert and
@@ -1039,6 +1041,7 @@ export class BeanieApp {
     cleaningWizard: null,
     gatewayLinkDown: false,
     liveGhost: true,
+    adviceSource: 'derek',
     derek: null,
     derekTweakChip: null
   };
@@ -4996,6 +4999,9 @@ export class BeanieApp {
       },
       // Earlier-shot tiles on the brew stage choose which shot is drawn dashed
       // behind the graph (tap the active one again to go back to the default).
+      'set-advice-source': ({ value }) => {
+        if (value === 'derek' || value === 'claude') this.setState({ adviceSource: value });
+      },
       'set-ghost-shot': ({ id }) => {
         if (!id) return;
         this.setState({ compareShotId: this.state.compareShotId === id ? null : id, comparePicking: false });
@@ -6637,7 +6643,9 @@ export class BeanieApp {
         shots: this.state.shots,
         detailShotId: this.state.detailShotId,
         compareShotId: this.state.compareShotId,
-        stages: this.liveStagesView()
+        stages: this.liveStagesView(),
+        adviceSource: this.state.adviceSource,
+        derekEnabled: this.derekFlow.derekEnabled()
       })
     });
   }

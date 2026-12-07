@@ -275,7 +275,7 @@ function model(overrides: Partial<WorkbenchViewModel> = {}): WorkbenchViewModel 
       ratioLabel: '1:2.3',
       brewTempLabel: '93.0'
     },
-    stage: { stages: null, last: null, ghostLabel: null, tiles: [] }
+    stage: { stages: null, last: null, ghostLabel: null, tiles: [], after: null }
   };
   return { ...base, ...overrides };
 }

@@ -9,6 +9,7 @@ import type {
 import { latestBatch } from '../domain/beanWorkflow';
 import { rebaseChangedFields } from '../domain/rebaseMutation';
 import { isServiceShot } from '../domain/shotRecord';
+import { annotationsWithTaste, isTaste, readTaste, type Taste } from '../domain/shotTaste';
 import {
   isShotEditField,
   shotEditDraftFromShot,
@@ -227,6 +228,9 @@ export class ShotEditorFlow {
       'shot-edit-score': ({ value }) => this.setEnjoyment(
         this.deps.scoreValueFromTap(value, this.deps.snapshot().draft?.enjoyment ?? null)
       ),
+      'set-shot-taste': async ({ id, value }) => {
+        if (id && isTaste(value)) await this.updateTaste(id, value);
+      },
       'set-shot-score': async ({ id, value }) => {
         if (!id) return;
         const current = this.deps.snapshot().shots
@@ -441,6 +445,24 @@ export class ShotEditorFlow {
       demoStatus: 'Score saved (demo)',
       failureStatus: 'Save score failed'
     });
+  }
+
+  // Sour / good / bitter, stored as annotations.extras.taste; tapping the
+  // current choice again clears it.
+  async updateTaste(shotId: string, value: Taste | null): Promise<void> {
+    const shot = this.deps.snapshot().shots.find((item) => item.id === shotId);
+    if (!shot) return;
+    const next = value != null && readTaste(shot) === value ? null : value;
+    await this.persistShotUpdate(
+      shot,
+      { annotations: annotationsWithTaste(shot.annotations, next) },
+      {
+        busyStatus: 'Saving taste',
+        successStatus: 'Taste saved',
+        demoStatus: 'Taste saved (demo)',
+        failureStatus: 'Save taste failed'
+      }
+    );
   }
 
   async updateAnnotationsExact(

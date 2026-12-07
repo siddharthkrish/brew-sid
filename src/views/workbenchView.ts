@@ -63,8 +63,6 @@ export interface WorkbenchViewModel {
   recipe: WorkbenchRecipeViewModel;
   /** The brew screen's stage (profile phases, last-shot graph, earlier shots). */
   stage: BrewStageModel;
-  /** Post-shot panel shown beside the chart in place of the last-shot read-out. */
-  afterHtml?: string;
 }
 
 export interface LivePanelViewModel {
@@ -81,7 +79,7 @@ export function renderWorkbench(model: WorkbenchViewModel): string {
   return `
     ${renderTopbar(model.topbar)}
     <main class="workbench">
-      ${renderBrewScreen({ hero: model.hero, recipe: model.recipe, stage: model.stage, afterHtml: model.afterHtml })}
+      ${renderBrewScreen({ hero: model.hero, recipe: model.recipe, stage: model.stage })}
     </main>
   `;
 }

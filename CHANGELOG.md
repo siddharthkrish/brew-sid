@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.9-sid.1 - 2026-12-07
+
+- Redesign the tablet brew screen with recipe sliders, coffee and profile cards, and a larger pressure and flow chart.
+- Show dose, yield, brew time, taste, and saved Derek or Claude advice on the extraction screen.
+- Keep live readings legible and show phase exit conditions, scale messages, and recipe update failures.
+- Preserve imported profile flow during other recipe edits and keep saved advice when changing a taste rating.
+
 ## v0.4.8-sid.1 - 2026-12-07
 
 - The brew screen is rebuilt from the mock with its own markup and styles: bean name as a

@@ -1072,6 +1072,7 @@ const THEME_OPTIONS: Array<[ThemePreference, string]> = [
   ['dracula', 'Dracula'],
   ['gruvbox', 'Gruvbox'],
   ['rosepine', 'Rosé Pine'],
+  ['porcelain', 'Porcelain'],
   ['contrast', 'Contrast']
 ];
 

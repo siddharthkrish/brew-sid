@@ -1,6 +1,7 @@
 import { BeanieApp } from './app';
 import { renderBootstrapFailure } from './render/bootstrapFailure';
 import './styles.css';
+import './brew.css';
 
 declare global {
   interface Window {

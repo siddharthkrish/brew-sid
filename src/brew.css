@@ -1,0 +1,442 @@
+/* Brew skin layer: the home screen as a recipe rail beside a stage, and the
+   live shot as a phase strip over the graph. Loaded after styles.css so it
+   only overrides presentation; markup hooks and live-path ids are untouched. */
+
+:root {
+  --brew-font: "Schibsted Grotesk", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body,
+.app-shell {
+  font-family: var(--brew-font);
+}
+
+/* ---- Topbar: quiet status text, proper pill buttons ---- */
+.topbar {
+  border-bottom: 0;
+  background: transparent;
+  padding: 10px 24px;
+}
+
+.top-icons {
+  gap: 10px;
+}
+
+.icon-tool-labeled {
+  height: 42px;
+  padding: 0 20px;
+  border: 1.5px solid var(--ink);
+  border-radius: 21px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.icon-tool-labeled .icon,
+.icon-tool-labeled svg {
+  display: none;
+}
+
+.icon-tool-labeled:hover {
+  background: var(--ink);
+  color: var(--panel);
+}
+
+.icon-tool-labeled.icon-tool-wake,
+.icon-tool-labeled.icon-tool-wake:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.top-clock {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* ---- Home: recipe rail + stage ---- */
+.workbench {
+  padding: 0 24px 24px;
+  height: calc(100vh - var(--topbar));
+}
+
+.surface.brew-layout {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 20px;
+}
+
+.panel {
+  border: 0;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.brew-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+  overflow-y: auto;
+}
+
+.brew-stage {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.brew-rail .hero {
+  display: block;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.brew-rail .hero-open {
+  width: 100%;
+  height: auto;
+  padding: 0;
+  text-align: left;
+}
+
+.brew-rail .bean-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.brew-rail .bean-name {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  white-space: normal;
+}
+
+.brew-rail .bean-roaster {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.brew-rail .hero-facts {
+  width: 100%;
+  height: auto;
+  padding: 6px 0 0;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.brew-rail .hero-rotation {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.brew-rail .recipe-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
+  padding: 0;
+  border: 0;
+}
+
+.brew-rail .recipe-grid > :nth-child(3),
+.brew-rail .recipe-grid > :nth-child(6) {
+  grid-column: 1 / -1;
+}
+
+.brew-rail .recipe-grid > :nth-child(3) {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.brew-rail .recipe-grid > :nth-child(6) {
+  margin-top: auto;
+}
+
+.brew-rail .control,
+.brew-rail .select-control {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  gap: 6px;
+}
+
+.brew-rail .control label,
+.brew-rail .select-control label {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.brew-rail .compact-stepper {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.brew-rail .compact-stepper .value-button {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 40px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.brew-rail .compact-stepper > button:not(.value-button) {
+  grid-row: 2;
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+}
+
+.brew-rail .compact-stepper > button:not(.value-button):active {
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.brew-rail .recipe-grid > :nth-child(3) .compact-stepper {
+  grid-template-columns: 1fr auto auto;
+}
+
+.brew-rail .recipe-grid > :nth-child(3) .compact-stepper .value-button {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.brew-rail .recipe-grid > :nth-child(3) .compact-stepper > button:not(.value-button) {
+  grid-row: 1;
+  width: 44px;
+}
+
+.brew-rail .dose-from-scale {
+  width: 100%;
+  height: 38px;
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.brew-rail .dose-from-scale:hover {
+  background: var(--ink);
+  color: var(--panel);
+}
+
+.top-stats label,
+.top-stat-label {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.brew-rail .hero-rotation-tile {
+  width: auto;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.brew-rail .profile-button {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.brew-rail .profile-button::after {
+  content: "›";
+  margin-left: 6px;
+  color: var(--muted);
+}
+
+/* ---- History panel sits on the stage ---- */
+.brew-stage .history-panel,
+.brew-stage > .panel {
+  height: 100%;
+}
+
+/* ---- Live shot: phase strip over a graph, weight as the hero number ---- */
+.live-panel {
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(6px);
+  padding: 24px;
+}
+
+.live-card {
+  width: min(1232px, 100%);
+  padding: 22px 26px;
+  gap: 14px;
+}
+
+.live-head {
+  flex-direction: row-reverse;
+  align-items: flex-start;
+}
+
+.live-title-row {
+  gap: 10px;
+}
+
+.live-stop-button {
+  height: 52px;
+  min-width: 140px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--red);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.live-stop-button:not(:disabled) {
+  border: 0;
+  color: #fff;
+}
+
+.live-readouts {
+  gap: 6px 26px;
+  align-items: flex-end;
+}
+
+.live-readout label {
+  order: 2;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.live-readout {
+  flex-direction: column-reverse;
+}
+
+.live-readout strong {
+  font-size: 30px;
+  font-weight: 600;
+}
+
+.live-readout:nth-child(2) strong {
+  font-size: 92px;
+  font-weight: 300;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+}
+
+.live-readout:nth-child(2) {
+  order: -1;
+  margin-right: 20px;
+}
+
+.live-body {
+  flex-direction: column;
+  height: clamp(300px, 60vh, 560px);
+  gap: 12px;
+}
+
+.live-stage-rail {
+  flex: 0 0 auto;
+  width: auto;
+  flex-direction: row;
+  gap: 4px;
+  overflow: visible;
+}
+
+.live-stage-item {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.live-stage-item::before,
+.live-stage-item:not(:last-child)::before {
+  display: none;
+}
+
+.live-stage-item.done {
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
+}
+
+.live-stage-item.current {
+  border: 0;
+  background: var(--ink);
+  color: var(--panel);
+}
+
+.live-stage-item.current .live-stage-num {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.live-stage-item.current .live-stage-reason {
+  color: color-mix(in srgb, var(--panel) 70%, transparent);
+}
+
+@media (max-width: 1000px) {
+  .surface.brew-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .brew-rail .recipe-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.brew-rail .recipe-grid > * {
+  align-self: start;
+}
+
+.live-readout:nth-child(2) {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.live-readout:nth-child(2) label {
+  display: none;
+}

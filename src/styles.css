@@ -154,6 +154,32 @@
   --on-accent: #2a1a0e;
 }
 
+/* ===== Palette: Porcelain (cool steel body, porcelain panels, teal flow) ===== */
+:root[data-theme="porcelain"],
+[data-theme="porcelain"] {
+  color-scheme: light;
+  --bg: #dde2e0;
+  --panel: #f3f1ea;
+  --panel-2: #e8e6de;
+  --panel-3: #d8d5ca;
+  --ink: #16222a;
+  --soft: #2e3c45;
+  --muted: #51606a;
+  --accent: #0e7c80;
+  --green: #2e8f55;
+  --red: #b3382c;
+  --blue: #3b6fd4;
+  --amber: #b9770e;
+  --steam: #3a8c93;
+  --water: #3f6fc4;
+  --on-accent: #ffffff;
+  --scrim: rgba(12, 20, 26, 0.42);
+  --chart-plot-bg: rgba(22, 34, 42, 0.04);
+  --profile-pressure: #85386b;
+  --profile-flow: #0e7c80;
+  --profile-temp: #b9770e;
+}
+
 /* ===== Palette: Latte (warm light, espresso-brown accent) ===== */
 :root[data-theme="latte"],
 [data-theme="latte"] {

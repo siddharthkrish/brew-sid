@@ -27,6 +27,7 @@ export type ThemePreference =
   | 'light'
   | 'espresso'
   | 'latte'
+  | 'porcelain'
   | 'nord'
   | 'solarized'
   | 'dracula'
@@ -68,6 +69,7 @@ export const THEME_PREFERENCES: ThemePreference[] = [
   'light',
   'espresso',
   'latte',
+  'porcelain',
   'nord',
   'solarized',
   'dracula',
@@ -298,11 +300,11 @@ function formatBuildTime(value: string): string {
 
 function readLocalTheme(): ThemePreference {
   try {
-    if (typeof localStorage === 'undefined') return 'espresso';
+    if (typeof localStorage === 'undefined') return 'porcelain';
     const stored = localStorage.getItem(themeKey);
-    return THEME_PREFERENCES.includes(stored as ThemePreference) ? (stored as ThemePreference) : 'espresso';
+    return THEME_PREFERENCES.includes(stored as ThemePreference) ? (stored as ThemePreference) : 'porcelain';
   } catch {
-    return 'espresso';
+    return 'porcelain';
   }
 }
 

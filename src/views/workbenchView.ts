@@ -94,10 +94,14 @@ export function renderWorkbench(model: WorkbenchViewModel): string {
   return `
     ${renderTopbar(model.topbar)}
     <main class="workbench">
-      <section class="surface">
-        ${renderHero(model.hero)}
-        ${renderRecipeEditor(model.recipe)}
-        ${model.historyHtml}
+      <section class="surface brew-layout">
+        <aside class="brew-rail panel" aria-label="Recipe">
+          ${renderHero(model.hero)}
+          ${renderRecipeEditor(model.recipe)}
+        </aside>
+        <section class="brew-stage">
+          ${model.historyHtml}
+        </section>
       </section>
     </main>
   `;
@@ -253,14 +257,14 @@ export function renderRecipeEditor(model: WorkbenchRecipeViewModel): string {
   const mark = (control: string) => (derekMarkFor(model.derekTweak, control) ? ' derek-changed' : '');
   return `
     <section class="recipe-grid">
-      ${controlProfile(draft.profileTitle ?? 'No profile', model.derekTweak, mark('profile'))}
       ${controlDose(draft.dose, mark('dose'))}
       ${controlNumber('Yield', 'yield', draft.yield, 1, mark('yield'), model.weightStopDisabled === true
         ? { text: 'no auto-stop', title: 'This profile turns stop-at-weight off (stop at weight 0), so the shot will not stop at the yield.' }
         : null)}
       ${controlRatio(model.ratioLabel)}
-      ${controlGrind(draft.grinderSetting ?? '--', model.grinderStep, mark('grind'))}
       ${controlTemp(model.brewTempLabel, mark('temp'))}
+      ${controlGrind(draft.grinderSetting ?? '--', model.grinderStep, mark('grind'))}
+      ${controlProfile(draft.profileTitle ?? 'No profile', model.derekTweak, mark('profile'))}
     </section>
   `;
 }
@@ -315,13 +319,13 @@ function controlDose(value: number | null | undefined, markClass = ''): string {
     <div class="control panel${markClass}">
       <div class="profile-label-row">
         <label>Dose</label>
-        <button type="button" class="dose-from-scale" data-action="dose-from-scale" title="Set dose to the weight on the scale" aria-label="Set dose to the weight on the scale">${icon('scale')}<span>Use scale</span></button>
       </div>
       <div class="stepper compact-stepper">
         <button data-action="adjust" data-field="dose" data-delta="-0.5" aria-label="Decrease Dose">${icon('minus')}</button>
         <button class="value-button" data-action="edit-field" data-field="dose">${escapeHtml(value == null ? '--' : value.toString())}</button>
         <button data-action="adjust" data-field="dose" data-delta="0.5" aria-label="Increase Dose">${icon('plus')}</button>
       </div>
+      <button type="button" class="dose-from-scale" data-action="dose-from-scale" title="Set dose to the weight on the scale" aria-label="Set dose to the weight on the scale">${icon('scale')}<span>Use scale</span></button>
     </div>
   `;
 }

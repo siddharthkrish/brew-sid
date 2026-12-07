@@ -9,6 +9,7 @@ import { RenderChannel } from './renderChannel';
 
 export interface LiveReadoutsModel {
   elapsedSeconds: number;
+  stageElapsedSeconds?: number;
   latest: {
     weight: number | null;
     pressure: number | null;
@@ -29,6 +30,7 @@ export interface LiveReadoutsModel {
 interface LiveReadoutEls {
   time: HTMLElement | null;
   weight: HTMLElement | null;
+  progress: HTMLProgressElement | null;
   pressure: HTMLElement | null;
   flow: HTMLElement | null;
   temp: HTMLElement | null;
@@ -44,7 +46,7 @@ export class LiveReadouts {
   private lastStageReasonCount = -1;
   private lastScrolledStage = -1;
   private lastPaintedStage: number | null | undefined = undefined;
-  private lastRailSize: { scrollHeight: number; clientHeight: number } | null = null;
+  private lastRailSize: { scrollWidth: number; clientWidth: number } | null = null;
   private lastStageNames: readonly string[] = [];
   private railObserver: ResizeObserver | null = null;
   private readonly channel = new RenderChannel<LiveReadoutsModel>({
@@ -56,6 +58,7 @@ export class LiveReadouts {
     const next: LiveReadoutEls = {
       time: root.querySelector<HTMLElement>('#live-time'),
       weight: root.querySelector<HTMLElement>('#live-weight'),
+      progress: root.querySelector<HTMLProgressElement>('#live-weight-progress'),
       pressure: root.querySelector<HTMLElement>('#live-pressure'),
       flow: root.querySelector<HTMLElement>('#live-flow'),
       temp: root.querySelector<HTMLElement>('#live-temp'),
@@ -66,6 +69,7 @@ export class LiveReadouts {
       current != null &&
       current.time === next.time &&
       current.weight === next.weight &&
+      current.progress === next.progress &&
       current.pressure === next.pressure &&
       current.flow === next.flow &&
       current.temp === next.temp &&
@@ -80,7 +84,7 @@ export class LiveReadouts {
     }
     // The rail DOM may have just been (re)built, so force the next readout
     // tick to repopulate every stage reason and re-center the current stage
-    // (a fresh rail starts scrolled to the top, hiding it on long profiles).
+    // (a fresh rail starts scrolled to the start, hiding it on long profiles).
     this.lastStageReasonCount = -1;
     this.lastScrolledStage = -1;
     this.lastPaintedStage = undefined;
@@ -160,7 +164,11 @@ export class LiveReadouts {
     const els = this.els;
     if (!els) return;
     const { latest, formatNumber } = model;
-    setText(els.time, `${model.elapsedSeconds.toFixed(1)}s`);
+    setText(els.time, model.elapsedSeconds.toFixed(1));
+    if (els.progress) {
+      const weight = Math.min(els.progress.max, Math.max(0, latest.weight ?? 0));
+      if (els.progress.value !== weight) els.progress.value = weight;
+    }
     setText(els.weight, formatNumber(latest.weight, 1));
     setText(els.pressure, formatNumber(latest.pressure, 1));
     setText(els.flow, formatNumber(latest.flow, 1));
@@ -184,10 +192,14 @@ export class LiveReadouts {
         });
         this.refreshRailLayout(els.stageRail);
       }
-      // Long profiles overflow the rail's height: fade the clipped edges and
+      // Long profiles overflow the rail's width: fade the clipped edges and
       // keep the current stage centered, scrolling only when it changes so a
       // user peeking at other steps isn't fought over the scroll position.
       const rail = els.stageRail;
+      if (current != null && model.stageElapsedSeconds != null) {
+        const elapsed = rail.querySelector<HTMLElement>('.live-stage-item.current .live-stage-elapsed');
+        setText(elapsed, `${Math.max(0, model.stageElapsedSeconds).toFixed(1)}s`);
+      }
       if (current != null && current !== this.lastScrolledStage) {
         // A freshly rebuilt rail (lastScrolledStage reset) starts at the top —
         // land on the current stage instantly; a visible smooth scroll on
@@ -201,7 +213,7 @@ export class LiveReadouts {
         );
         if (item && typeof rail.scrollTo === 'function') {
           rail.scrollTo({
-            top: item.offsetTop - (rail.clientHeight - item.clientHeight) / 2,
+            left: item.offsetLeft - (rail.clientWidth - item.clientWidth) / 2,
             behavior
           });
         }
@@ -227,14 +239,14 @@ export class LiveReadouts {
 
   private refreshRailLayout(rail: HTMLElement | null): void {
     if (this.channel.isSuspended || !rail || rail !== this.els?.stageRail) return;
-    const railSize = { scrollHeight: rail.scrollHeight, clientHeight: rail.clientHeight };
+    const railSize = { scrollWidth: rail.scrollWidth, clientWidth: rail.clientWidth };
     if (
       this.lastRailSize != null &&
-      railSize.scrollHeight === this.lastRailSize.scrollHeight &&
-      railSize.clientHeight === this.lastRailSize.clientHeight
+      railSize.scrollWidth === this.lastRailSize.scrollWidth &&
+      railSize.clientWidth === this.lastRailSize.clientWidth
     ) return;
     this.lastRailSize = railSize;
-    setClass(rail, 'scrollable', rail.scrollHeight > rail.clientHeight + 1);
+    setClass(rail, 'scrollable', rail.scrollWidth > rail.clientWidth + 1);
   }
 
   private attachRailObserver(rail: HTMLElement | null): void {
@@ -260,6 +272,7 @@ export class LiveReadouts {
         <span class="live-stage-num">${index + 1}</span>
         <span class="live-stage-text">
           <span class="live-stage-label">${escapeHtml(name)}</span>
+          <span class="live-stage-elapsed"></span>
           <span class="live-stage-reason" data-index="${index}"></span>
         </span>
       </li>`

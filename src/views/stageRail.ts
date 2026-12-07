@@ -45,6 +45,7 @@ export function renderStageRail(
         <span class="live-stage-text">
           <span class="live-stage-label">${escapeHtml(step.name)}</span>
           ${step.spec ? `<span class="live-stage-spec">${escapeHtml(step.spec)}</span>` : ''}
+          ${id === 'live-stage-rail' ? '<span class="live-stage-elapsed"></span>' : ''}
           <span class="live-stage-reason" data-index="${index}"${
             step.reason ? ` data-kind="${step.reason.kind}"` : ''
           }>${escapeHtml(step.reason?.text ?? '')}</span>

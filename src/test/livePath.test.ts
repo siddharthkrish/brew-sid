@@ -29,10 +29,9 @@ class FakeElement {
   readonly dataset: Record<string, string> = {};
   textWrites = 0;
   scrollWrites = 0;
-  scrollHeight = 200;
-  clientHeight = 100;
-  offsetTop = 0;
-  clientWidth = 0;
+  scrollWidth = 200;
+  offsetLeft = 0;
+  clientWidth = 100;
   private text = '';
   private html = '';
   private readonly matches = new Map<string, FakeElement[]>();
@@ -133,7 +132,7 @@ run('live stage changes patch and center the rail once', () => {
   const fixture = liveFixture();
   const second = new FakeElement();
   second.dataset.index = '1';
-  second.offsetTop = 120;
+  second.offsetLeft = 120;
   fixture.rail.setMatches('.live-stage-item', [fixture.stage, second]);
   fixture.rail.setMatches('.live-stage-item[data-index="1"]', [second]);
   const readouts = new LiveReadouts();
@@ -159,11 +158,11 @@ run('a new live session cannot inherit a throttled final frame', () => {
   const readouts = new LiveReadouts();
   readouts.bind(fixture.root as unknown as HTMLElement);
   readouts.update(liveModel({ elapsedSeconds: 42, latest: { weight: 38, pressure: 0, flow: 0, scaledTemperature: 9 } }));
-  equal(fixture.values[0]!.textContent, '42.0s');
+  equal(fixture.values[0]!.textContent, '42.0');
 
   readouts.beginSession();
   readouts.update(liveModel({ elapsedSeconds: 0.1, latest: { weight: 0.2, pressure: 2, flow: 1, scaledTemperature: 9 } }));
-  equal(fixture.values[0]!.textContent, '0.1s');
+  equal(fixture.values[0]!.textContent, '0.1');
   equal(fixture.values[1]!.textContent, '0.2');
   readouts.dispose();
 });
@@ -173,13 +172,13 @@ run('live readouts retain the latest hidden frame and paint it only after resume
   const readouts = new LiveReadouts();
   readouts.bind(fixture.root as unknown as HTMLElement);
   readouts.update(liveModel({ elapsedSeconds: 1 }));
-  equal(fixture.values[0]!.textContent, '1.0s');
+  equal(fixture.values[0]!.textContent, '1.0');
 
   readouts.suspend();
   readouts.update(liveModel({ elapsedSeconds: 8 }));
-  equal(fixture.values[0]!.textContent, '1.0s');
+  equal(fixture.values[0]!.textContent, '1.0');
   readouts.resume();
-  equal(fixture.values[0]!.textContent, '8.0s');
+  equal(fixture.values[0]!.textContent, '8.0');
   readouts.dispose();
 });
 
@@ -205,7 +204,7 @@ function liveFixture(): {
   reason: FakeElement;
 } {
   const root = new FakeRoot();
-  const time = new FakeElement().setInitialText('0.0s');
+  const time = new FakeElement().setInitialText('0.0');
   const weight = new FakeElement().setInitialText('--');
   const pressure = new FakeElement().setInitialText('--');
   const flow = new FakeElement().setInitialText('--');
@@ -219,7 +218,7 @@ function liveFixture(): {
   const rail = new FakeElement();
   const stage = new FakeElement();
   stage.dataset.index = '0';
-  stage.offsetTop = 40;
+  stage.offsetLeft = 40;
   const reason = new FakeElement();
   reason.dataset.index = '0';
   rail.setMatches('.live-stage-item', [stage]);

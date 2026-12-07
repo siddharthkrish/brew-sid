@@ -15,6 +15,19 @@ export type ShotGraphSeriesKey =
   | 'weightFlow'
   | 'weight';
 
+export const LIVE_BREW_SERIES = {
+  pressure: { label: 'Pressure', color: '#486a84' },
+  flow: { label: 'Flow', color: '#c46a47' },
+  weight: { label: 'Weight', color: '#24241f' },
+  groupTemperature: { label: 'Temp', color: '#a97120' }
+} as const;
+
+export type LiveBrewSeriesKey = keyof typeof LIVE_BREW_SERIES;
+
+export function isLiveBrewSeries(key: string): key is LiveBrewSeriesKey {
+  return Object.prototype.hasOwnProperty.call(LIVE_BREW_SERIES, key);
+}
+
 export interface LiveChartPoint {
   t: number;
   value: number;
@@ -44,7 +57,9 @@ export interface LiveChartModel {
   maxTime: number;
   maxY: number;
   /** Labels a second, right-hand axis: its tick = the left tick x factor. */
-  rightAxis?: { factor: number; unit: string };
+  rightAxis?: { factor: number; unit: string; temperature?: { min: number; max: number } };
+  /** Playhead time for the live brew chart. */
+  liveTime?: number;
 }
 
 export interface LiveSeriesDefinition {

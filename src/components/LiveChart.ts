@@ -169,8 +169,8 @@ export function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
 
-export function computePlotArea(width: number, height: number, detailed: boolean, extraction = false): PlotArea {
-  const margin = detailed ? MARGIN_DETAILED : MARGIN_COMPACT;
+export function computePlotArea(width: number, height: number, detailed: boolean, extraction = false, live = false): PlotArea {
+  const margin = live ? { top: 42, right: 68, bottom: 24, left: 34 } : detailed ? MARGIN_DETAILED : MARGIN_COMPACT;
   return {
     x: margin.left,
     y: margin.top,
@@ -300,12 +300,16 @@ export function buildHoverRows(model: LiveChartModel, t: number): HoverRow[] {
     if (series.legend === false) continue;
     const value = seriesValueAt(series.points, t);
     if (value == null) continue;
+    const temp = model.rightAxis?.temperature;
+    const text = series.key === 'groupTemperature' && temp
+      ? `${(temp.min + (value / model.maxY) * (temp.max - temp.min)).toFixed(1)}°C`
+      : hoverValueText(series.key, value);
     rows.push({
-      color: series.color,
+      color: strokeColor(series, model.liveTime != null),
       dashed: series.dashArray != null,
       label: hoverRowLabel(series),
       plottedValue: value,
-      text: hoverValueText(series.key, value)
+      text
     });
   }
   return rows;
@@ -536,19 +540,23 @@ export class LiveChart {
 
     const model = this.model;
     const detailed = this.detailed;
-    const plot = computePlotArea(width, height, detailed, this.extraction);
+    const live = model?.liveTime != null;
+    const plot = computePlotArea(width, height, detailed, this.extraction, live);
+    if (plot.width <= 0 || plot.height <= 0) return;
 
-    if (!model || !hasData(model)) {
+    if (!model || (!live && !hasData(model))) {
       this.drawNoData(plot, width, height);
       return;
     }
 
     if (detailed) this.drawGrid(model, plot);
-    if (!this.extraction) this.drawMarkers(model, plot, detailed);
+    if (live) this.drawLiveStages(model, plot);
+    else if (!this.extraction) this.drawMarkers(model, plot, detailed);
     for (let i = 0; i < model.series.length; i += 1) {
       this.drawSeries(model.series[i]!, model.maxTime, model.maxY, plot);
     }
-    if (detailed && !this.extraction) this.drawLegend(model.series, plot, width);
+    if (live && !this.hoverPoint) this.drawLivePlayhead(model, plot);
+    if (detailed && !this.extraction && !live) this.drawLegend(model.series, plot, width);
     this.drawHover(model, plot);
   }
 
@@ -795,8 +803,10 @@ export class LiveChart {
 
   private drawGrid(model: LiveChartModel, plot: PlotArea): void {
     const ctx = this.ctx;
-    const xTicks = tickValues(model.maxTime, this.extraction && plot.width >= 320 ? 8 : 5);
-    const yTicks = tickValues(model.maxY, 5);
+    const xTicks = tickValues(model.maxTime, (this.extraction || model.liveTime != null) && plot.width >= 320 ? 8 : 5);
+    const yTicks = model.liveTime != null
+      ? [0, 1, 2, 3, 4].map((part) => part * model.maxY / 4)
+      : tickValues(model.maxY, 5);
 
     ctx.strokeStyle = AXIS_LINE;
     ctx.lineWidth = 1;
@@ -835,9 +845,67 @@ export class LiveChart {
       ctx.textAlign = 'left';
       for (let i = 0; i < yTicks.length; i += 1) {
         const y = projectY(yTicks[i]!, model.maxY, plot);
-        ctx.fillText(formatTick(yTicks[i]! * model.rightAxis.factor), plot.x + plot.width + 8, y + 4);
+        const grams = formatTick(yTicks[i]! * model.rightAxis.factor);
+        const temp = model.rightAxis.temperature;
+        const label = temp ? `${grams}g · ${formatTick(temp.min + yTicks[i]! / model.maxY * (temp.max - temp.min))}°` : grams;
+        ctx.fillText(label, plot.x + plot.width + 7, y + 4);
       }
     }
+  }
+
+  private drawLiveStages(model: LiveChartModel, plot: PlotArea): void {
+    const ctx = this.ctx;
+    const bandY = plot.y - 38;
+    for (const [index, marker] of model.markers.entries()) {
+      const next = model.markers[index + 1];
+      const start = projectX(marker.t, model.maxTime, plot);
+      const end = projectX(next?.t ?? model.maxTime, model.maxTime, plot);
+      if (index > 0) {
+        ctx.strokeStyle = MARKER_LINE;
+        ctx.lineWidth = 1;
+        drawVerticalDash(ctx, snapPixel(start), bandY + 20, plot.y + plot.height, 3, 4);
+      }
+      if (end - start < 4) continue;
+      ctx.fillStyle = next ? GRID_LINE : TEXT_COLOR;
+      fillRoundedRect(ctx, start + 1, bandY, end - start - 2, 18, 4);
+      ctx.font = '11px sans-serif';
+      if (ctx.measureText(marker.label).width + 8 <= end - start) {
+        ctx.fillStyle = next ? TEXT_COLOR : TOOLTIP_BG;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(marker.label, (end + start) / 2, bandY + 9);
+      }
+    }
+  }
+
+  private drawLivePlayhead(model: LiveChartModel, plot: PlotArea): void {
+    const time = model.liveTime ?? 0;
+    const ctx = this.ctx;
+    const x = projectX(time, model.maxTime, plot);
+    ctx.strokeStyle = MARKER_LINE;
+    ctx.lineWidth = 1;
+    drawVerticalDash(ctx, snapPixel(x), plot.y, plot.y + plot.height, 2, 3);
+    for (const series of model.series) {
+      const point = series.points.at(-1);
+      if (!point || series.dashArray) continue;
+      ctx.beginPath();
+      ctx.arc(projectX(point.t, model.maxTime, plot), projectY(point.value, model.maxY, plot), 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = TOOLTIP_BG;
+      ctx.fill();
+      ctx.strokeStyle = strokeColor(series, true);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    const timeLabel = `${time.toFixed(1)}s`;
+    ctx.font = '11px sans-serif';
+    const width = Math.ceil(ctx.measureText(timeLabel).width) + 12;
+    const left = Math.max(plot.x, Math.min(plot.x + plot.width - width, x - width / 2));
+    ctx.fillStyle = TEXT_COLOR;
+    fillRoundedRect(ctx, left, plot.y - 15, width, 17, 4);
+    ctx.fillStyle = TOOLTIP_BG;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(timeLabel, left + width / 2, plot.y - 6);
   }
 
   private drawMarkers(model: LiveChartModel, plot: PlotArea, detailed: boolean): void {
@@ -889,7 +957,8 @@ export class LiveChart {
     const ctx = this.ctx;
     // Decent app look: thick green/blue/red curves; thinner dashed target lines.
     const dashed = series.dashArray != null;
-    ctx.strokeStyle = series.color;
+    const live = this.model?.liveTime != null;
+    ctx.strokeStyle = strokeColor(series, live);
     ctx.lineWidth = series.width ?? (dashed ? 1.5 : 2.6);
     ctx.lineJoin = 'round';
     ctx.lineCap = dashed ? 'butt' : 'round';
@@ -899,7 +968,7 @@ export class LiveChart {
       const point = points[0]!;
       const x = projectX(point.t, maxTime, plot);
       const y = projectY(point.value, maxY, plot);
-      ctx.fillStyle = series.color;
+      ctx.fillStyle = strokeColor(series, live);
       ctx.beginPath();
       ctx.arc(x, y, 2.4, 0, Math.PI * 2);
       ctx.fill();
@@ -937,7 +1006,7 @@ export class LiveChart {
       ctx.quadraticCurveTo(xy[i]!.x, xy[i]!.y, xy[i]!.x, xy[i]!.y);
     }
     ctx.stroke();
-    if (this.extraction) {
+    if (this.extraction || (live && series.key === 'pressure')) {
       const floor = plot.y + plot.height;
       const shade = ctx.createLinearGradient(0, plot.y, 0, floor);
       shade.addColorStop(0, `${series.color}45`);
@@ -980,6 +1049,22 @@ export class LiveChart {
       ctx.fillStyle = TEXT_COLOR;
       ctx.fillText(item.shortLabel, x + 29, y);
     }
+  }
+}
+
+function strokeColor(series: LiveChartSeries, live: boolean): string {
+  return live && !series.dashArray && series.key === 'weight' ? TEXT_COLOR : series.color;
+}
+
+function fillRoundedRect(
+  ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number
+): void {
+  if (typeof ctx.roundRect === 'function') {
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, radius);
+    ctx.fill();
+  } else {
+    ctx.fillRect(x, y, width, height);
   }
 }
 

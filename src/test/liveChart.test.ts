@@ -13,7 +13,27 @@ import {
   tickValues,
   type PlotArea
 } from '../components/LiveChart';
+import { liveBrewChartModel } from '../components/liveChartModel';
 import type { LiveChartModel } from '../domain/liveChartModel';
+
+run('live chart uses actual temperature units and applies series visibility to the reference too', () => {
+  const sample: LiveChartModel = {
+    markers: [],
+    maxTime: 30,
+    maxY: 12,
+    series: [
+      { key: 'pressure', label: 'Pressure', shortLabel: 'Pressure', color: '#555', points: [{ t: 5, value: 8 }] },
+      { key: 'groupTemperature', label: 'Temp', shortLabel: 'Temp', color: '#555', points: [{ t: 5, value: 9.2 }] },
+      { key: 'weight', label: 'Weight', shortLabel: 'Weight', color: '#555', points: [{ t: 5, value: 5 }] }
+    ]
+  };
+  const model = liveBrewChartModel(sample, sample, ['pressure'], 5);
+  equal(model.liveTime, 5);
+  equal(model.series.length, 4);
+  equal(model.series.some((item) => item.key === 'pressure'), false);
+  equal(model.series[0]?.legend, false);
+  equal(buildHoverRows(model, 5).map((item) => item.text).join(', '), '92.0°C, 20.0 g');
+});
 
 run('computePlotArea respects detailed margins', () => {
   const plot = computePlotArea(920, 340, true);

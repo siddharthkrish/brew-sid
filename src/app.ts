@@ -300,8 +300,8 @@ import {
 } from './domain/liveStageReason';
 import { LiveChart } from './components/LiveChart';
 import { phaseSpecs } from './domain/phaseSpec';
-import { chartModelFromShot, overlayComparisonModel, stageOverlayModel } from './components/liveChartModel';
-import type { LiveChartModel } from './domain/liveChartModel';
+import { chartModelFromShot, liveBrewChartModel, overlayComparisonModel, stageOverlayModel } from './components/liveChartModel';
+import { isLiveBrewSeries, type LiveBrewSeriesKey, type LiveChartModel } from './domain/liveChartModel';
 import {
   LiveShotSession,
   lastReachedFrame,
@@ -1471,6 +1471,7 @@ export class BeanieApp {
   private capturedLiveShotAttribution: (LiveShotAttribution & { readonly draft: RecipeDraft }) | null = null;
   private resumeDeferredRecipeAfterLiveShot = false;
   private liveChart: LiveChart | null = null;
+  private hiddenLiveSeries: LiveBrewSeriesKey[] = [];
   private liveCanvas: HTMLCanvasElement | null = null;
   private readonly liveReadouts = new LiveReadouts();
   // Memoised parse of the active profile's steps for live stage-reason lookups.
@@ -4033,7 +4034,7 @@ export class BeanieApp {
     this.liveChart.setOptions({
       hideMaxTimeLabel: liveChartHideMaxTimeLabel(this.state.liveChartMode, model.maxTime)
     });
-    this.liveChart.setModel(stageOverlayModel(model, ghost));
+    this.liveChart.setModel(liveBrewChartModel(model, ghost, this.hiddenLiveSeries, this.liveShot.elapsedSeconds));
     this.liveChart.invalidate('model');
     this.updateLiveReadouts();
   }
@@ -4093,6 +4094,7 @@ export class BeanieApp {
   private updateLiveReadouts(): void {
     this.liveReadouts.update({
       elapsedSeconds: this.liveShot.elapsedSeconds,
+      stageElapsedSeconds: this.liveShot.elapsedSeconds - (this.liveShot.snapshot.stageMarkers.at(-1)?.t ?? 0),
       latest: this.liveShot.latest,
       currentStage: this.currentStageIndex(),
       stageNames: profileStepNames(this.liveProfile()),
@@ -4112,7 +4114,7 @@ export class BeanieApp {
     const reasons = this.liveStageReasons();
     const draft = this.cleaningInProgress
       ? recipeFromWorkflow(this.state.workflow)
-      : this.capturedLiveShotAttribution?.draft ?? this.state.draft;
+      : this.displayedLiveAttribution()?.draft ?? this.state.draft;
     const specs = phaseSpecs(profile, {
       pourFlow: draft.pourFlow,
       brewTemp: draft.brewTemp,
@@ -4180,9 +4182,13 @@ export class BeanieApp {
   // recipe draft (the draft must survive to be restored afterwards), so while
   // one is in progress the rail/chart must describe the cleaning workflow's
   // steps, not the recipe's.
+  private displayedLiveAttribution(): typeof this.capturedLiveShotAttribution {
+    return this.state.liveActive || this.state.liveFinalizing ? this.capturedLiveShotAttribution : null;
+  }
+
   private liveProfile(): Profile | null {
     if (this.cleaningInProgress) return this.state.workflow?.profile ?? null;
-    return this.capturedLiveShotAttribution?.draft.profile ?? this.state.draft?.profile ?? null;
+    return this.displayedLiveAttribution()?.draft.profile ?? this.state.draft.profile ?? null;
   }
 
   // Parsed steps of the active profile, memoized by profile reference so the
@@ -4223,7 +4229,6 @@ export class BeanieApp {
       (this.decisionLog.stop?.reason === 'noScale' ||
         this.isNoScaleBlockedLiveAbort(shotWindow));
     const attribution = this.capturedLiveShotAttribution ?? this.currentLiveShotAttribution();
-    this.capturedLiveShotAttribution = null;
     const bean = attribution.bean;
     const batch = attribution.batch;
     const optimisticShot = !this.cleaningInProgress && !noScaleBlockedAbort && bean
@@ -5074,6 +5079,13 @@ export class BeanieApp {
       // Tapping the water level jumps to its alert/refill settings (Settings → Machine).
       'water-stat': () => {
         this.machineSettings.open('machine');
+      },
+      'live-series-toggle': ({ value }) => {
+        if (!value || !isLiveBrewSeries(value)) return;
+        this.hiddenLiveSeries = this.hiddenLiveSeries.includes(value)
+          ? this.hiddenLiveSeries.filter((key) => key !== value)
+          : [...this.hiddenLiveSeries, value];
+        this.render();
       },
       'live-ghost-toggle': () => {
         this.setState({ liveGhost: !this.state.liveGhost });
@@ -6508,14 +6520,15 @@ export class BeanieApp {
     const isPhone = this.isPhoneLayout();
     const renderPhone = isPhone && (this.state.view === 'workbench' || this.state.view === 'settings');
     const isPage = this.state.view !== 'workbench' && !renderPhone;
+    const embeddedLive = !isPage && !renderPhone && (this.state.liveActive || this.state.liveFinalizing);
     // Publish the current model before morphing. If the topbar is remounted,
     // bind() can replay only this current state—never a throttled stale frame.
     const topbarStats = this.topbarViewModel();
     this.topbarIsland.offer(topbarStats);
     const html = `
-      <div class="app-shell ${renderPhone ? 'app-shell-phone' : isPage ? 'app-shell-page' : 'app-shell-brew'}">
-        ${renderPhone ? this.renderPhoneApp(bean) : isPage ? this.renderPage() : this.renderWorkbench(bean, topbarStats)}
-        ${this.renderLivePanel()}
+      <div class="app-shell ${renderPhone ? 'app-shell-phone' : isPage ? 'app-shell-page' : 'app-shell-brew'}${embeddedLive ? ' app-shell-live' : ''}">
+        ${renderPhone ? this.renderPhoneApp(bean) : isPage ? this.renderPage() : this.renderWorkbench(bean, topbarStats, embeddedLive ? this.renderLivePanel(true) : '')}
+        ${embeddedLive ? '' : this.renderLivePanel()}
         ${this.renderModal()}
         ${isPage ? '' : this.renderWaterAlert()}
         ${this.renderWaterWarningBanner()}
@@ -6616,7 +6629,7 @@ export class BeanieApp {
     });
   }
 
-  private renderWorkbench(bean: Bean | null, topbarStats: TopbarViewModel): string {
+  private renderWorkbench(bean: Bean | null, topbarStats: TopbarViewModel, livePanel = ''): string {
     const draft = this.state.draft;
     const brewTemp = this.brewTempValue();
     const cleaningDueNow = cleaningDue(this.state.cleaning, this.state.cleaningThreshold);
@@ -6662,7 +6675,7 @@ export class BeanieApp {
         busy: this.state.busy,
         derekEnabled: this.derekFlow.derekEnabled()
       })
-    });
+    }, livePanel);
   }
 
   private brewRecipeNotice(): string | null {
@@ -6923,13 +6936,43 @@ export class BeanieApp {
     `;
   }
 
-  private renderLivePanel(): string {
+  private renderLivePanel(embedded = false): string {
+    if (!this.state.liveActive && !this.state.liveFinalizing) return '';
+    const stages = this.liveStagesView();
+    const shot = this.displayedLiveAttribution() ?? this.currentLiveShotAttribution();
+    const draft = this.cleaningInProgress ? recipeFromWorkflow(this.state.workflow) : shot.draft;
+    const { bean, batch } = this.cleaningInProgress ? { bean: null, batch: null } : shot;
+    const targetYield = profileDisablesWeightStop(draft.profile) ? null : positiveNumber(draft.yield);
+    const temperature = draft.brewTemp ?? profileBaseTemperature(draft.profile);
+    const flow = draft.pourFlow ?? profilePourFlow(draft.profile);
+    const stock = positiveNumber(batch?.weightRemaining);
+    const dose = positiveNumber(draft.dose);
+    const shotsLeft = stock != null && dose != null ? Math.floor(stock / dose) : null;
+    const age = freshnessBadgeLabel(batch);
     return renderLivePanelView({
       active: this.state.liveActive,
       finalizing: this.state.liveFinalizing,
       busy: this.state.busy,
       ghost: this.liveGhostPanelModel(),
-      stages: this.liveStagesView()
+      stages,
+      embedded,
+      hiddenSeries: this.hiddenLiveSeries,
+      setup: {
+        facts: [
+          { label: 'Dose', value: formatNumber(draft.dose, 1), unit: 'g' },
+          { label: 'Yield', value: formatNumber(draft.yield, 1), unit: 'g' },
+          { label: 'Temperature', value: formatNumber(temperature, 1), unit: '°C' },
+          { label: 'Ratio', value: formatRatio(ratioFor(draft.dose, draft.yield)) },
+          { label: 'Target flow', value: formatNumber(flow, 1), unit: 'ml/s' }
+        ],
+        targetYield,
+        coffee: bean?.name || (!this.cleaningInProgress && shot.workflow?.context?.coffeeName) || '—',
+        coffeeDetail: [bean?.processing, age && `Roasted ${age.replace(/^(\d+)d$/, '$1d ago')}`].filter(Boolean).join(' · '),
+        stock: stock == null ? '' : `${formatGrams(stock)} remaining`,
+        shotsLeft: shotsLeft == null ? '' : `~${shotsLeft} ${shotsLeft === 1 ? 'shot' : 'shots'}`,
+        profile: draft.profileTitle ?? draft.profile?.title ?? '—',
+        profileDetail: [batch?.roastLevel, stages && `${stages.steps.length} ${stages.steps.length === 1 ? 'stage' : 'stages'}`].filter(Boolean).join(' · ')
+      }
     });
   }
 
@@ -7520,7 +7563,9 @@ export class BeanieApp {
     if (beanSelectionChanged || batchSelectionChanged) {
       this.selectionRevision += 1;
     }
+    const wasLive = this.state.liveActive || this.state.liveFinalizing;
     this.state = { ...this.state, ...next };
+    if (wasLive && !this.state.liveActive && !this.state.liveFinalizing) this.capturedLiveShotAttribution = null;
     this.render();
   }
 

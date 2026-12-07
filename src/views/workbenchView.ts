@@ -1,4 +1,5 @@
 import type { MachineState, RecipeDraft } from '../api/types';
+import { LIVE_BREW_SERIES, type LiveBrewSeriesKey } from '../domain/liveChartModel';
 import type { TopbarViewModel } from '../render/topbarPresentation';
 import { icon } from '../components/icons';
 import { escapeAttr, escapeHtml } from '../components/html';
@@ -76,14 +77,26 @@ export interface LivePanelViewModel {
   ghost: { enabled: boolean; title: string } | null;
   /** The profile's stages for the rail beside the chart; null when unknown. */
   stages: LiveStagesView | null;
+  embedded?: boolean;
+  setup?: {
+    facts: ReadonlyArray<{ label: string; value: string; unit?: string }>;
+    targetYield: number | null;
+    coffee: string;
+    coffeeDetail: string;
+    stock: string;
+    shotsLeft: string;
+    profile: string;
+    profileDetail: string;
+  };
+  hiddenSeries?: readonly LiveBrewSeriesKey[];
 }
 
-export function renderWorkbench(model: WorkbenchViewModel): string {
+export function renderWorkbench(model: WorkbenchViewModel, livePanel = ''): string {
   return `
     ${renderTopbar(model.topbar)}
-    <main class="workbench brew-workbench">
+    ${livePanel || `<main class="workbench brew-workbench">
       ${renderBrewScreen({ hero: model.hero, recipe: model.recipe, stage: model.stage })}
-    </main>
+    </main>`}
   `;
 }
 
@@ -101,54 +114,81 @@ export function renderPageHeader(title: string, back = 'workbench', actions = ''
 
 export function renderLivePanel(model: LivePanelViewModel): string {
   if (!model.active && !model.finalizing) return '';
+  const setup = model.setup;
   return `
-    <div class="live-panel">
-      <div class="live-card panel ${model.finalizing ? 'live-finalizing' : ''}">
-        <div class="live-head">
-          <div class="live-title-row">
-            ${model.finalizing ? '<span class="eyebrow">Saving shot</span>' : ''}
-            ${
-              model.ghost
-                ? `<button
-              class="live-ghost-button ${model.ghost.enabled ? 'active' : ''}"
-              data-action="live-ghost-toggle"
-              aria-pressed="${model.ghost.enabled}"
-              aria-label="${escapeAttr(model.ghost.title)}"
-              title="${escapeAttr(model.ghost.title)}"
-            >${icon('ghost')}<span>Ghost</span></button>`
-                : ''
-            }
-            ${
-              model.finalizing
-                ? `<span class="live-saving" role="status"><span class="live-spinner" aria-hidden="true"></span><span>Saving…</span></span>`
-                : `<button
-              class="live-stop-button"
-              data-action="stop"
-              aria-label="Stop shot"
-              title="Stop shot"
-              ${model.busy ? 'disabled' : ''}
-            >
-              ${icon('square')}
-              <span>Stop</span>
-            </button>`
-            }
-          </div>
+    <main class="live-panel${model.embedded ? ' live-panel-embedded' : ''}" aria-label="Live brew">
+      ${setup ? renderLiveSetup(setup) : ''}
+      <section class="live-card ${model.finalizing ? 'live-finalizing' : ''}">
+        <section class="live-head" aria-label="Live telemetry">
           <div class="live-readouts" data-morph-skip="live-readouts">
-            ${liveReadout('Time', 'live-time', '0.0s')}
-            ${liveReadout('Weight', 'live-weight', '--', 'g')}
-            ${liveReadout('Pressure', 'live-pressure', '--', 'bar')}
-            ${liveReadout('Flow', 'live-flow', '--', 'ml/s')}
-            ${liveReadout('Temp', 'live-temp', '--', 'C')}
+            <div class="live-output" aria-label="Cup weight">
+              <div><strong id="live-weight">--</strong> <small>g</small></div>
+              ${setup?.targetYield ? `<div class="live-output-target">
+                <progress id="live-weight-progress" value="0" max="${setup.targetYield}" aria-label="Cup weight towards target"></progress>
+                <span>of ${setup.targetYield} g</span>
+              </div>` : ''}
+            </div>
+            <div class="live-measurements">
+              ${liveReadout('Time', 'live-time', '0.0', 's')}
+              ${liveReadout('Pressure', 'live-pressure', '--', 'bar', 'pressure')}
+              ${liveReadout('Flow', 'live-flow', '--', 'ml/s', 'flow')}
+              ${liveReadout('Temp', 'live-temp', '--', '°C', 'groupTemperature')}
+            </div>
           </div>
-        </div>
-        <div class="live-body">
-          ${renderStageRail(model.stages)}
+          <div class="live-title-row">
+            ${model.ghost ? `<button type="button" class="live-ghost-button ${model.ghost.enabled ? 'active' : ''}" data-action="live-ghost-toggle"
+              aria-pressed="${model.ghost.enabled}" aria-label="${escapeAttr(model.ghost.title)}" title="${escapeAttr(model.ghost.title)}">
+              ${icon('ghost')}<span>Ghost</span>
+            </button>` : ''}
+            ${model.finalizing
+              ? '<span class="live-saving" role="status" aria-label="Saving shot"><span class="live-spinner" aria-hidden="true"></span>Saving…</span>'
+              : `<button type="button" class="live-stop-button" data-action="stop" aria-label="Stop shot" ${model.busy ? 'disabled' : ''}>
+                ${icon('square')}<span>Stop</span>
+              </button>`}
+          </div>
+        </section>
+        ${renderStageRail(model.stages)}
+        <section class="live-graph" aria-label="Live extraction chart">
+          <div class="live-graph-head">
+            <h2>Extraction curve</h2>
+            <div class="live-series" role="group" aria-label="Graph series">
+              ${Object.entries(LIVE_BREW_SERIES).map(([key, series]) =>
+                `<button type="button" data-action="live-series-toggle" data-value="${key}" data-series="${key}" aria-pressed="${!model.hiddenSeries?.includes(key as LiveBrewSeriesKey)}"><i></i>${series.label}</button>`
+              ).join('')}
+            </div>
+          </div>
+          <div class="live-axis-labels"><span>Bar / ml/s</span><span>Weight (g) · Temp (°C)</span></div>
           <div class="live-canvas-wrap">
-            <canvas id="live-canvas" class="live-canvas"></canvas>
+            <canvas id="live-canvas" class="live-canvas" role="img" aria-label="Live pressure, flow, weight and temperature curves"></canvas>
           </div>
+        </section>
+      </section>
+    </main>
+  `;
+}
+
+function renderLiveSetup(setup: NonNullable<LivePanelViewModel['setup']>): string {
+  return `
+    <aside class="live-setup" aria-label="Brew setup">
+      <section>
+        <header><h2>Brew setup</h2><span>Targets</span></header>
+        <dl class="live-setup-card live-targets">
+          ${setup.facts.map(({ label, value, unit }) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}${unit ? ` <small>${escapeHtml(unit)}</small>` : ''}</dd></div>`).join('')}
+        </dl>
+      </section>
+      <section>
+        <h3>${icon('bean')} Coffee</h3>
+        <div class="live-setup-card">
+          <strong>${escapeHtml(setup.coffee)}</strong>
+          ${setup.coffeeDetail ? `<p>${escapeHtml(setup.coffeeDetail)}</p>` : ''}
+          ${setup.stock || setup.shotsLeft ? `<div class="live-coffee-stock"><span>${escapeHtml(setup.stock)}</span><span>${escapeHtml(setup.shotsLeft)}</span></div>` : ''}
         </div>
-      </div>
-    </div>
+      </section>
+      <section>
+        <h3>${icon('sliders-horizontal')} Profile</h3>
+        <div class="live-setup-card"><strong>${escapeHtml(setup.profile)}</strong>${setup.profileDetail ? `<p>${escapeHtml(setup.profileDetail)}</p>` : ''}</div>
+      </section>
+    </aside>
   `;
 }
 
@@ -220,7 +260,9 @@ function topStatButton(label: string, stat: TopbarViewModel['water'], action: st
   `;
 }
 
-function liveReadout(label: string, id: string, value: string, unit = ''): string {
-  const suffix = unit ? `<em>${escapeHtml(unit)}</em>` : '';
-  return `<div class="live-readout"><label>${escapeHtml(label)}</label><strong id="${id}">${escapeHtml(value)}</strong>${suffix}</div>`;
+function liveReadout(label: string, id: string, value: string, unit: string, series?: LiveBrewSeriesKey): string {
+  return `<div class="live-readout"${series ? ` data-series="${series}"` : ''}>
+    <span class="live-readout-label">${series ? '<i></i>' : ''}${escapeHtml(label)}</span>
+    <div><strong id="${id}">${escapeHtml(value)}</strong> <small>${escapeHtml(unit)}</small></div>
+  </div>`;
 }

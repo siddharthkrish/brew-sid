@@ -382,10 +382,10 @@
 .bs-disclosure { color: var(--soft); }
 .bs-disclosure[open] { flex-basis: 100%; }
 .bs-disclosure summary { cursor: pointer; padding: 5px 0 3px; font-size: 12px; font-weight: 650; }
-.bs-stage .live-stage-rail, .live-body .live-stage-rail { display: flex; flex-wrap: wrap; gap: 5px; padding: 0; margin: 3px 0; }
-.bs-stage .live-stage-rail[hidden], .live-body .live-stage-rail[hidden] { display: none; }
-.bs-stage .live-stage-item, .live-body .live-stage-item { flex: 1 1 120px; padding: 7px 9px; }
-.bs-stage .live-stage-text, .live-body .live-stage-text { flex: 1; align-items: stretch; gap: 2px; }
+.bs-stage .live-stage-rail { display: flex; flex-wrap: wrap; gap: 5px; padding: 0; margin: 3px 0; }
+.bs-stage .live-stage-rail[hidden] { display: none; }
+.bs-stage .live-stage-item { flex: 1 1 120px; padding: 7px 9px; }
+.bs-stage .live-stage-text { flex: 1; align-items: stretch; gap: 2px; }
 .live-stage-label, .live-stage-spec { white-space: normal; overflow-wrap: anywhere; }
 .live-stage-spec { color: var(--muted); font-size: 11px; }
 .live-stage-item.current .live-stage-spec { color: var(--panel); }
@@ -396,14 +396,6 @@
 .bs-tile-when { color: var(--muted); font-size: 10px; }
 .bs-tile-recipe { font-size: 12px; font-weight: 600; }
 .bs-tile svg { width: 100%; height: 22px; }
-
-@media (min-width: 901px) {
-  .app-shell-brew .live-panel {
-    inset: calc(var(--topbar) + 6px) 6px 6px calc(var(--brew-rail-width) + 6px);
-    background: var(--brew-surface);
-    padding: var(--brew-space);
-  }
-}
 
 @media (max-width: 1180px) {
   .app-shell-brew .top-clock { display: none; }

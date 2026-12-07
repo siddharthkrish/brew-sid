@@ -1,3 +1,4 @@
+import { isLiveBrewSeries, LIVE_BREW_SERIES, type LiveBrewSeriesKey } from '../domain/liveChartModel';
 import type { ShotRecord } from '../api/types';
 import type { LiveChartModel, LiveChartSeries, ShotGraphSeriesKey } from '../domain/liveChartModel';
 import { buildShotGraphModel } from './shotGraphModel';
@@ -89,6 +90,49 @@ export function stageOverlayModel(primary: LiveChartModel, ghost: LiveChartModel
     .filter((series) => STAGE_SERIES_KEYS.has(series.key) && (!extraction || series.key !== 'weight'))
     .map((series) => ({ ...series, color: GHOST_COLOR, dashArray: '5 4', width: 1.4, legend: false }));
   return { ...stage, series: [...traces, ...stage.series], maxTime: Math.max(stage.maxTime, ghost.maxTime) };
+}
+
+export function liveBrewChartModel(
+  model: LiveChartModel,
+  ghost: LiveChartModel | null,
+  hidden: readonly LiveBrewSeriesKey[],
+  liveTime: number
+): LiveChartModel {
+  let maxY = 12;
+  let minTemp = 80;
+  let maxTemp = 96;
+  for (const { key, points } of [...model.series, ...(ghost?.series ?? [])]) {
+    if (!isLiveBrewSeries(key)) continue;
+    for (const { value } of points) {
+      if (key === 'groupTemperature') {
+        minTemp = Math.min(minTemp, value * 10);
+        maxTemp = Math.max(maxTemp, value * 10);
+      } else {
+        maxY = Math.max(maxY, value);
+      }
+    }
+  }
+  maxY = Math.ceil(maxY / 4) * 4;
+  const temperature = { min: Math.floor(minTemp / 4) * 4, max: Math.ceil(maxTemp / 4) * 4 };
+  const visible = (series: LiveChartSeries[]) => series.flatMap((item) => {
+    const key = item.key;
+    if (!isLiveBrewSeries(key) || hidden.includes(key)) return [];
+    const { color, label } = LIVE_BREW_SERIES[key];
+    const points = key === 'groupTemperature'
+      ? item.points.map(({ t, value }) => ({ t, value: (value * 10 - temperature.min) * maxY / (temperature.max - temperature.min) }))
+      : item.points;
+    return [{ ...item, color, label, shortLabel: label, points }];
+  });
+  const traces = ghost ? visible(ghost.series).map((item) => ({
+    ...item, color: GHOST_COLOR, dashArray: '5 4', width: 1.3, legend: false
+  })) : [];
+  return {
+    ...model,
+    series: [...traces, ...visible(model.series)],
+    maxY,
+    rightAxis: { factor: 4, unit: 'g', temperature },
+    liveTime
+  };
 }
 
 function extractionChartModel(model: LiveChartModel): LiveChartModel {

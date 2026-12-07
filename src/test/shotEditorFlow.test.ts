@@ -51,6 +51,21 @@ await run('shot editor flow rebases interactive annotation changes in the exact 
   equal(harness.events[1]?.type, 'shot-saved');
 });
 
+await run('taste writes and clears only its own key in the latest shot extras', async () => {
+  const harness = createHarness();
+  const shot = harness.snapshot.shots[0]!;
+  const claude = { lines: ['Concurrent note'] };
+  harness.readShot = { ...shot, annotations: { ...shot.annotations, extras: { claude } } };
+
+  await harness.flow.updateTaste(shot.id, 'good');
+  deepEqual(harness.savedUpdate?.annotations?.extras, { claude, taste: 'good' });
+
+  harness.snapshot.shots[0] = applyShotUpdate(shot, harness.savedUpdate!);
+  harness.readShot = { ...shot, annotations: { extras: { taste: 'good', claude }, enjoyment: 8 } };
+  await harness.flow.updateTaste(shot.id, 'good');
+  deepEqual(harness.savedUpdate?.annotations, { extras: { claude }, enjoyment: 8 });
+});
+
 await run('shot editor projection settles a saved shot against the latest shell list', () => {
   const original = shot('shot-1');
   const concurrent = shot('shot-2');

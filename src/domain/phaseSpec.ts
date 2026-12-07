@@ -1,4 +1,5 @@
 import type { Profile } from '../api/types';
+import { profileBaseTemperature } from './beanWorkflow';
 
 /**
  * One line per profile step for the phase strip, e.g. "6 ml/s to 3 bar" or
@@ -9,7 +10,7 @@ import type { Profile } from '../api/types';
 export interface PhaseSpecOptions {
   /** Overrides the last step's flow when that step is flow-controlled. */
   pourFlow?: number | null;
-  /** Overrides the temperature shown on the last step. */
+  /** Recipe base temperature after a dial adjustment. */
   brewTemp?: number | null;
   /** Yield the shot stops at; omitted when the profile has no stop-at-weight. */
   stopWeight?: number | null;
@@ -18,13 +19,13 @@ export interface PhaseSpecOptions {
 export interface PhaseSpec {
   name: string;
   spec: string;
-  /** Relative width in the strip: the step's duration, floored so short steps stay legible. */
-  weight: number;
 }
 
 export function phaseSpecs(profile: Profile | null | undefined, options: PhaseSpecOptions = {}): PhaseSpec[] {
   if (!profile || !Array.isArray(profile.steps)) return [];
   const steps = profile.steps;
+  const baseTemperature = profileBaseTemperature(profile);
+  const delta = options.brewTemp != null && baseTemperature != null ? options.brewTemp - baseTemperature : 0;
   return steps.map((raw, index) => {
     const step = (raw != null && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
     const last = index === steps.length - 1;
@@ -36,22 +37,27 @@ export function phaseSpecs(profile: Profile | null | undefined, options: PhaseSp
     const parts: string[] = [];
     if (rate != null) parts.push(`${trim(rate)} ${flowControlled ? 'ml/s' : 'bar'}`);
 
-    const temperature = last && options.brewTemp != null ? options.brewTemp : num(step.temperature);
-    if (last && temperature != null) parts[parts.length - 1] = `${parts[parts.length - 1] ?? ''} at ${trim(temperature)}°C`.trim();
+    const temperature = num(step.temperature);
+    if (last && temperature != null) parts.push(`at ${trim(temperature + delta)}°C`);
 
+    const exits: string[] = [];
     const exit = step.exit != null && typeof step.exit === 'object' ? (step.exit as Record<string, unknown>) : null;
     const exitValue = num(exit?.value);
-    if (exit && exitValue != null) {
+    if (exit && exitValue != null && exitValue > 0) {
       const unit = exit.type === 'flow' ? 'ml/s' : 'bar';
-      const word = exit.condition === 'under' ? 'until under' : 'to';
-      parts.push(`${word} ${trim(exitValue)} ${unit}`);
+      exits.push(`${exit.condition === 'under' ? 'below' : 'above'} ${trim(exitValue)} ${unit}`);
     }
     const seconds = num(step.seconds);
-    const stop = last && options.stopWeight != null && options.stopWeight > 0 ? `stops at ${trim(options.stopWeight)} g` : null;
-    let spec = parts.join(' ');
-    if (stop) spec = spec ? `${spec}, ${stop}` : stop;
-    if (!stop && seconds != null && seconds > 0) spec = spec ? `${spec}, ${trim(seconds)} s` : `${trim(seconds)} s`;
-    return { name, spec, weight: Math.max(8, seconds ?? 10) };
+    const weight = num(step.weight);
+    const volume = num(step.volume);
+    if (seconds != null && seconds > 0) exits.push(`${trim(seconds)} s`);
+    if (weight != null && weight > 0) exits.push(`${trim(weight)} g`);
+    if (volume != null && volume > 0) exits.push(`${trim(volume)} ml`);
+    if (last && options.stopWeight != null && options.stopWeight > 0 && options.stopWeight !== weight) {
+      exits.push(`${trim(options.stopWeight)} g total`);
+    }
+    const spec = [parts.join(' '), exits.join(' or ')].filter(Boolean).join(' · ');
+    return { name, spec };
   });
 }
 

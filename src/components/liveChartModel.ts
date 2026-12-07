@@ -82,13 +82,20 @@ export function stageChartModel(model: LiveChartModel): LiveChartModel {
 }
 
 /** Lay a comparison shot behind the stage chart as dashed grey traces. */
-export function stageOverlayModel(primary: LiveChartModel, ghost: LiveChartModel | null): LiveChartModel {
-  const stage = stageChartModel(primary);
+export function stageOverlayModel(primary: LiveChartModel, ghost: LiveChartModel | null, extraction = false): LiveChartModel {
+  const stage = extraction ? extractionChartModel(primary) : stageChartModel(primary);
   if (!ghost) return stage;
   const traces = ghost.series
-    .filter((series) => STAGE_SERIES_KEYS.has(series.key))
+    .filter((series) => STAGE_SERIES_KEYS.has(series.key) && (!extraction || series.key !== 'weight'))
     .map((series) => ({ ...series, color: GHOST_COLOR, dashArray: '5 4', width: 1.4, legend: false }));
   return { ...stage, series: [...traces, ...stage.series], maxTime: Math.max(stage.maxTime, ghost.maxTime) };
+}
+
+function extractionChartModel(model: LiveChartModel): LiveChartModel {
+  const series = model.series
+    .filter(({ key }) => key === 'pressure' || key === 'flow')
+    .map((item) => ({ ...item, color: item.key === 'pressure' ? '#426b80' : '#cc734e' }));
+  return { ...model, series, rightAxis: undefined };
 }
 
 function fadeColor(color: string): string {

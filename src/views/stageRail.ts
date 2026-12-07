@@ -4,8 +4,6 @@ import { escapeHtml } from '../components/html';
 export interface LiveStageView {
   /** What the step does, e.g. "1.5 ml/s at 89°C, stops at 32 g"; empty when unknown. */
   spec?: string;
-  /** Relative width in the phase strip (the step's duration). */
-  weight?: number;
   /** Step name, e.g. "Preinfusion", "Pour", "Decline". */
   name: string;
   /**
@@ -42,7 +40,7 @@ export function renderStageRail(
   const items = stages.steps
     .map(
       (step, index) => `
-      <li class="live-stage-item ${stageStateClass(index, stages.currentIndex)}" data-index="${index}"${step.weight ? ` style="flex-grow:${Math.round(step.weight)}"` : ''}>
+      <li class="live-stage-item ${stageStateClass(index, stages.currentIndex)}" data-index="${index}">
         <span class="live-stage-num">${index + 1}</span>
         <span class="live-stage-text">
           <span class="live-stage-label">${escapeHtml(step.name)}</span>

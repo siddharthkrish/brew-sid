@@ -117,7 +117,7 @@ import {
 import { renderLabelScannerModal as renderLabelScannerModalView } from './views/labelScannerView';
 import { isHandoffArrival } from './domain/labelScanHandoff';
 import { icon } from './components/icons';
-import { captureFocus, morphRender, restoreFocus } from './render/renderer';
+import { captureFocus, morphRender, previewBrewRange, restoreFocus } from './render/renderer';
 import { LiveReadouts } from './render/livePath';
 import { TopbarIsland } from './render/topbarIsland';
 import { TopbarProjector, type TopbarViewModel } from './render/topbarPresentation';
@@ -1488,6 +1488,7 @@ export class BeanieApp {
   // trace (its chart model is built once here, off the telemetry hot path).
   private liveGhostModel: LiveChartModel | null = null;
   private liveGhostShotId: string | null = null;
+  private detailChartExtraction = false;
   private detailChartCanvas: HTMLCanvasElement | null = null;
   private detailChart: LiveChart | null = null;
   private shotStagesChartCanvas: HTMLCanvasElement | null = null;
@@ -4105,18 +4106,21 @@ export class BeanieApp {
   // actual reason it did — and the index the machine is currently in, for the
   // rail beside the live chart. Null when the profile has no usable steps.
   private liveStagesView(): LiveStagesView | null {
-    const names = profileStepNames(this.liveProfile());
+    const profile = this.liveProfile();
+    const names = profileStepNames(profile);
     if (names.length === 0) return null;
     const reasons = this.liveStageReasons();
-    const specs = phaseSpecs(this.liveProfile(), {
-      pourFlow: this.pourFlowValue(),
-      brewTemp: this.brewTempValue(),
-      stopWeight: profileDisablesWeightStop(this.liveProfile()) ? null : this.state.draft.yield
+    const draft = this.cleaningInProgress
+      ? recipeFromWorkflow(this.state.workflow)
+      : this.capturedLiveShotAttribution?.draft ?? this.state.draft;
+    const specs = phaseSpecs(profile, {
+      pourFlow: draft.pourFlow,
+      brewTemp: draft.brewTemp,
+      stopWeight: profileDisablesWeightStop(profile) ? null : draft.yield
     });
     const steps = names.map((name, index) => ({
       name,
       spec: specs[index]?.spec ?? '',
-      weight: specs[index]?.weight,
       reason: reasons[index] ?? null
     }));
     return { steps, currentIndex: this.currentStageIndex() };
@@ -5356,8 +5360,12 @@ export class BeanieApp {
 
   private onInput(event: Event): void {
     const target = event.target as HTMLInputElement | HTMLTextAreaElement;
+    if (target instanceof HTMLInputElement && target.dataset.action === 'brew-recipe-field') {
+      previewBrewRange(target);
+      return;
+    }
     if (target.dataset.action === 'phone-recipe-field') {
-      if (isEditField(target.dataset.field)) this.applyPhoneRecipeField(target.dataset.field, target.value);
+      if (isEditField(target.dataset.field)) this.applyRecipeField(target.dataset.field, target.value);
       return;
     }
     if (target.dataset.action === 'phone-shot-field') {
@@ -5625,8 +5633,13 @@ export class BeanieApp {
 
   private async onChange(event: Event): Promise<void> {
     const target = event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+    if (target.dataset.action === 'brew-recipe-field') {
+      const field = target.dataset.field;
+      if (isEditField(field)) this.applyRecipeField(field, target.value);
+      return;
+    }
     if (target.dataset.action === 'phone-recipe-field') {
-      if (isEditField(target.dataset.field)) this.applyPhoneRecipeField(target.dataset.field, target.value);
+      if (isEditField(target.dataset.field)) this.applyRecipeField(target.dataset.field, target.value);
       return;
     }
     if (target.dataset.action === 'phone-shot-field') {
@@ -5967,7 +5980,7 @@ export class BeanieApp {
     });
   }
 
-  private applyPhoneRecipeField(field: EditField, rawValue: string): void {
+  private applyRecipeField(field: EditField, rawValue: string): void {
     const draft = { ...this.state.draft };
     if (field === 'dose') draft.dose = parseNumberInput(rawValue);
     if (field === 'yield') draft.yield = parseNumberInput(rawValue);
@@ -5979,7 +5992,7 @@ export class BeanieApp {
     }
     if (field === 'temperature') draft.brewTemp = parseNumberInput(rawValue);
     if (field === 'pourFlow') draft.pourFlow = parseNumberInput(rawValue);
-    this.setState({ draft, status: 'Draft changed' });
+    this.setState({ draft, ...this.clearDerekTweakOnEdit(field), status: 'Draft changed' });
     this.scheduleApply();
   }
 
@@ -6500,7 +6513,7 @@ export class BeanieApp {
     const topbarStats = this.topbarViewModel();
     this.topbarIsland.offer(topbarStats);
     const html = `
-      <div class="app-shell ${renderPhone ? 'app-shell-phone' : isPage ? 'app-shell-page' : ''}">
+      <div class="app-shell ${renderPhone ? 'app-shell-phone' : isPage ? 'app-shell-page' : 'app-shell-brew'}">
         ${renderPhone ? this.renderPhoneApp(bean) : isPage ? this.renderPage() : this.renderWorkbench(bean, topbarStats)}
         ${this.renderLivePanel()}
         ${this.renderModal()}
@@ -6625,6 +6638,7 @@ export class BeanieApp {
       recipe: {
         draft,
         grinderStep: this.grinderStep(),
+        notice: this.brewRecipeNotice(),
         ratioLabel: formatRatio(ratioFor(draft.dose, draft.yield)),
         brewTempLabel: brewTemp == null ? '--' : `${brewTemp.toFixed(1)}`,
         pourFlowLabel: this.pourFlowValue() == null ? null : this.pourFlowValue()!.toFixed(1),
@@ -6645,9 +6659,19 @@ export class BeanieApp {
         compareShotId: this.state.compareShotId,
         stages: this.liveStagesView(),
         adviceSource: this.state.adviceSource,
+        busy: this.state.busy,
         derekEnabled: this.derekFlow.derekEnabled()
       })
     });
+  }
+
+  private brewRecipeNotice(): string | null {
+    const { status, applyState } = this.state;
+    if (/^(No scale connected|Scale reads |Dose set from scale:|Save taste failed)/.test(status)) return status;
+    if (applyState === 'pending') return 'Applying recipe…';
+    if (applyState === 'failed') return 'Recipe update failed';
+    if (applyState === 'stale') return this.machineIsSleeping() ? 'Wake the machine to apply the recipe' : 'Recipe changes have not reached the machine';
+    return null;
   }
 
   private heroViewModel(bean: Bean | null): WorkbenchHeroViewModel {
@@ -6662,6 +6686,8 @@ export class BeanieApp {
     return {
       beanName: bean.name?.trim() || beanLabel(bean),
       roaster: bean.roaster?.trim() || null,
+      origin: [bean.country, bean.processing].filter(Boolean).join(' · ') || bean.roaster,
+      roastLevel: batch?.roastLevel ?? null,
       // Compact "65d" / "65d · 40a" badge form — the hero row has no width to
       // spare for prose, and the picker already teaches the d/a vocabulary.
       age: freshnessBadgeLabel(batch),
@@ -6755,6 +6781,7 @@ export class BeanieApp {
           this.compareChartModelCache.profile === (compare.workflow?.profile ?? null);
     if (
       canvas === this.detailChartCanvas &&
+      this.detailChartExtraction === stage &&
       this.detailChart != null &&
       shot.id === this.detailChartShotId &&
       cachedModel?.shotId === shot.id &&
@@ -6769,19 +6796,20 @@ export class BeanieApp {
     // Reuse the chart instance while the canvas element survives: LiveChart's
     // constructor attaches hover listeners to the canvas, so re-constructing on
     // a surviving canvas would stack them.
-    const reuse = canvas === this.detailChartCanvas && this.detailChart != null;
+    const reuse = canvas === this.detailChartCanvas && this.detailChartExtraction === stage && this.detailChart != null;
     if (!reuse) this.detailChart?.dispose();
     const chart = reuse
       ? this.detailChart!
-      : new LiveChart(canvas, { detailed: true, pixelScale: 3, hover: true });
+      : new LiveChart(canvas, { detailed: true, pixelScale: 3, hover: true, extraction: stage });
     this.detailChart = chart;
     this.detailChartCanvas = canvas;
+    this.detailChartExtraction = stage;
     this.detailChartShotId = shot.id;
     this.detailChartCompareShotId = compare?.id ?? null;
     const model = this.shotChartModel(shot);
     chart.setModel(
       stage
-        ? stageOverlayModel(model, compare ? this.compareChartModel(compare) : null)
+        ? stageOverlayModel(model, compare ? this.compareChartModel(compare) : null, true)
         : compare
           ? overlayComparisonModel(model, this.compareChartModel(compare))
           : model
@@ -7610,6 +7638,7 @@ function isEditField(value: string | undefined): value is EditField {
     value === 'yield' ||
     value === 'ratio' ||
     value === 'grinderSetting' ||
+    value === 'pourFlow' ||
     value === 'temperature'
   );
 }

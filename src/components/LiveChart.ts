@@ -27,6 +27,7 @@ interface ProjectedPoint {
 
 export interface LiveChartOptions {
   detailed?: boolean;
+  extraction?: boolean;
   hideMaxTimeLabel?: boolean;
   pixelScale?: number;
   /**
@@ -168,13 +169,13 @@ export function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
 
-export function computePlotArea(width: number, height: number, detailed: boolean): PlotArea {
+export function computePlotArea(width: number, height: number, detailed: boolean, extraction = false): PlotArea {
   const margin = detailed ? MARGIN_DETAILED : MARGIN_COMPACT;
   return {
     x: margin.left,
     y: margin.top,
     width: width - margin.left - margin.right,
-    height: height - margin.top - margin.bottom
+    height: height - margin.top - (extraction ? 26 : margin.bottom)
   };
 }
 
@@ -322,6 +323,7 @@ export class LiveChart {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly detailed: boolean;
+  private readonly extraction: boolean;
   private readonly pixelScale: number;
   private readonly maxBackingStorePixels: number;
   private hideMaxTimeLabel: boolean;
@@ -379,6 +381,7 @@ export class LiveChart {
     this.canvas = canvas;
     this.ctx = ctx;
     this.detailed = options.detailed ?? false;
+    this.extraction = options.extraction ?? false;
     this.pixelScale = Math.max(1, finitePositive(options.pixelScale ?? 1, 1));
     this.maxBackingStorePixels = finitePositiveInteger(
       options.maxBackingStorePixels ?? DEFAULT_MAX_BACKING_STORE_PIXELS,
@@ -533,7 +536,7 @@ export class LiveChart {
 
     const model = this.model;
     const detailed = this.detailed;
-    const plot = computePlotArea(width, height, detailed);
+    const plot = computePlotArea(width, height, detailed, this.extraction);
 
     if (!model || !hasData(model)) {
       this.drawNoData(plot, width, height);
@@ -541,11 +544,11 @@ export class LiveChart {
     }
 
     if (detailed) this.drawGrid(model, plot);
-    this.drawMarkers(model, plot, detailed);
+    if (!this.extraction) this.drawMarkers(model, plot, detailed);
     for (let i = 0; i < model.series.length; i += 1) {
       this.drawSeries(model.series[i]!, model.maxTime, model.maxY, plot);
     }
-    if (detailed) this.drawLegend(model.series, plot, width);
+    if (detailed && !this.extraction) this.drawLegend(model.series, plot, width);
     this.drawHover(model, plot);
   }
 
@@ -792,7 +795,7 @@ export class LiveChart {
 
   private drawGrid(model: LiveChartModel, plot: PlotArea): void {
     const ctx = this.ctx;
-    const xTicks = tickValues(model.maxTime, 5);
+    const xTicks = tickValues(model.maxTime, this.extraction && plot.width >= 320 ? 8 : 5);
     const yTicks = tickValues(model.maxY, 5);
 
     ctx.strokeStyle = AXIS_LINE;
@@ -934,6 +937,17 @@ export class LiveChart {
       ctx.quadraticCurveTo(xy[i]!.x, xy[i]!.y, xy[i]!.x, xy[i]!.y);
     }
     ctx.stroke();
+    if (this.extraction) {
+      const floor = plot.y + plot.height;
+      const shade = ctx.createLinearGradient(0, plot.y, 0, floor);
+      shade.addColorStop(0, `${series.color}45`);
+      shade.addColorStop(1, `${series.color}00`);
+      ctx.lineTo(xy[xy.length - 1]!.x, floor);
+      ctx.lineTo(xy[0]!.x, floor);
+      ctx.closePath();
+      ctx.fillStyle = shade;
+      ctx.fill();
+    }
     ctx.setLineDash([]);
   }
 

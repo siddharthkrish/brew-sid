@@ -37,6 +37,16 @@ const workflow: Workflow = {
   }
 };
 
+run('keeps imported final flow exact when editing only the dose', () => {
+  for (const flow of [0, 1.75, 11]) {
+    const imported = { ...workflow, profile: { steps: [{ pump: 'flow', flow }] } };
+    for (const draft of [recipeFromWorkflow(imported), recipeFromShot({ id: 's', timestamp: '', measurements: [], workflow: imported }, 'planned')]) {
+      const updated = buildWorkflowUpdate(beans[0]!, null, { ...draft, dose: 15 });
+      equal(profilePourFlow(updated.profile), flow);
+    }
+  }
+});
+
 run('selects the current workflow bean first', () => {
   equal(selectInitialBean(beans, workflow, 'a')?.id, 'b');
 });

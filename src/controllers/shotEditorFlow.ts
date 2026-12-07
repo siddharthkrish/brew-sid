@@ -450,8 +450,9 @@ export class ShotEditorFlow {
   // Sour / good / bitter, stored as annotations.extras.taste; tapping the
   // current choice again clears it.
   async updateTaste(shotId: string, value: Taste | null): Promise<void> {
-    const shot = this.deps.snapshot().shots.find((item) => item.id === shotId);
-    if (!shot) return;
+    const snapshot = this.deps.snapshot();
+    const shot = snapshot.shots.find((item) => item.id === shotId);
+    if (!shot || snapshot.busy) return;
     const next = value != null && readTaste(shot) === value ? null : value;
     await this.persistShotUpdate(
       shot,
@@ -461,7 +462,8 @@ export class ShotEditorFlow {
         successStatus: 'Taste saved',
         demoStatus: 'Taste saved (demo)',
         failureStatus: 'Save taste failed'
-      }
+      },
+      (annotations) => annotationsWithTaste(annotations, next)
     );
   }
 
@@ -482,7 +484,8 @@ export class ShotEditorFlow {
   private async persistShotUpdate(
     shot: ShotRecord,
     update: ShotUpdate,
-    labels: SaveLabels
+    labels: SaveLabels,
+    mergeAnnotations?: (annotations: ShotAnnotations | null | undefined) => ShotAnnotations
   ): Promise<void> {
     const demo = this.deps.snapshot().demo;
     this.deps.emit({ type: 'saving', status: labels.busyStatus });
@@ -500,11 +503,9 @@ export class ShotEditorFlow {
         const latest = await this.deps.readShot(id);
         return this.deps.updateShot(id, {
           ...nextUpdate,
-          annotations: rebaseChangedFields(
-            shot.annotations,
-            nextUpdate.annotations,
-            latest.annotations
-          )
+          annotations: mergeAnnotations
+            ? mergeAnnotations(latest.annotations)
+            : rebaseChangedFields(shot.annotations, nextUpdate.annotations, latest.annotations)
         });
       }),
       invalidateShotMutation: (id) => this.deps.invalidateShotMutation(id),

@@ -27,6 +27,8 @@ export interface WorkbenchHeroViewModel {
   beanName: string;
   roaster: string | null;
   age: string | null;
+  origin?: string | null;
+  roastLevel?: string | null;
   remaining: string | null;
   shotsLeft: string | null;
   beanId: string | null;
@@ -45,6 +47,7 @@ export interface WorkbenchRotationTile {
 export interface WorkbenchRecipeViewModel {
   draft: RecipeDraft;
   grinderStep: number;
+  notice?: string | null;
   ratioLabel: string;
   brewTempLabel: string;
   /** Pour step flow in ml/s, or null when the profile has no flow-controlled pour. */
@@ -78,7 +81,7 @@ export interface LivePanelViewModel {
 export function renderWorkbench(model: WorkbenchViewModel): string {
   return `
     ${renderTopbar(model.topbar)}
-    <main class="workbench">
+    <main class="workbench brew-workbench">
       ${renderBrewScreen({ hero: model.hero, recipe: model.recipe, stage: model.stage })}
     </main>
   `;
@@ -171,8 +174,8 @@ export function renderTopbar(model: WorkbenchTopbarViewModel): string {
         <div class="top-icons" role="toolbar" aria-label="Skin actions">
           <button class="icon-tool icon-tool-labeled" data-action="go-view" data-value="history" aria-label="History" title="History">${icon('history')}<span class="icon-tool-label">History</span></button>
           <button class="icon-tool icon-tool-labeled ${model.cleaningDue ? 'has-badge' : ''}" data-action="open-machine-settings" aria-label="${escapeAttr(machineSettingsLabel)}" title="${escapeAttr(machineSettingsLabel)}">${icon('droplet')}<span class="icon-tool-label">Water</span>${model.cleaningDue ? '<span class="icon-tool-badge" aria-hidden="true"></span>' : ''}</button>
-          <button class="icon-tool icon-tool-labeled" data-action="open-settings" aria-label="Settings" title="Settings">${icon('settings')}<span class="icon-tool-label">Settings</span></button>
           <button class="icon-tool icon-tool-labeled ${model.asleep ? 'icon-tool-wake' : ''}" data-action="${powerAction}" aria-label="${powerLabel}" title="${powerLabel}">${icon('power')}<span class="icon-tool-label">${escapeHtml(powerLabel)}</span></button>
+          <button class="icon-tool icon-tool-labeled" data-action="open-settings" aria-label="Settings" title="Settings">${icon('settings')}<span class="icon-tool-label">Settings</span></button>
         </div>
       </div>
     </header>

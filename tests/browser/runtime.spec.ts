@@ -42,7 +42,7 @@ test('gateway failure reaches an explicit, usable demo shell', async ({ page }) 
         beverage_type: 'espresso',
         target_weight: 40,
         tank_temperature: 93,
-        steps: [{ name: 'Pour' }]
+        steps: [{ name: 'Pour', pump: 'flow', flow: 1.5 }]
       },
       context: {
         targetDoseWeight: 18,
@@ -88,8 +88,42 @@ test('gateway failure reaches an explicit, usable demo shell', async ({ page }) 
 
   await expect(floatingStatus).toHaveCount(0);
   await expect(topbarStatus).toContainText('Offline');
-  await page.getByRole('button', { name: 'Increase Dose' }).click();
-  await expect(page.locator('.recipe-apply-chip')).toHaveCount(0);
+  await page.getByRole('slider', { name: 'Dose' }).press('ArrowRight');
+  await page.getByRole('slider', { name: 'Flow' }).press('ArrowRight');
+  await expect(page.getByRole('button', { name: 'Edit Flow' })).toContainText('1.6');
+  await expect(page.getByRole('status')).toContainText('Recipe changes have not reached the machine');
   expect(workflowWrites).toBe(0);
   expect(pageErrors).toEqual([]);
+});
+
+test('compact landscape keeps extraction readable and its controls usable', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 690 });
+  await page.route('**/api/v1/**', (route) => route.abort('failed'));
+  await page.goto('/');
+  await expect(page.locator('.top-stat.stat-tone-alert')).toContainText('Demo');
+
+  const stage = page.getByRole('region', { name: 'Brew' });
+  const chart = stage.locator('.bs-chart');
+  await expect(chart).toBeVisible();
+  const box = await chart.boundingBox();
+  expect(box?.width).toBeGreaterThan(500);
+  expect(box?.height).toBeGreaterThanOrEqual(180);
+  await expect(stage.getByText('Dose in', { exact: true })).toBeVisible();
+  await expect(stage.getByText('Yield out', { exact: true })).toBeVisible();
+  await expect(stage.getByText('Brew time', { exact: true })).toBeVisible();
+
+  const phases = stage.locator('#brew-profile-phases');
+  await phases.locator('summary').click();
+  const taste = stage.getByRole('button', { name: 'Sour' });
+  await taste.click();
+  await expect(taste).toHaveAttribute('aria-pressed', 'true');
+  await expect(phases).toHaveAttribute('open', '');
+
+  await page.getByRole('button', { name: 'Set dose to the weight on the scale' }).click();
+  await expect(page.getByRole('status')).toContainText('No scale connected');
+
+  const replay = stage.getByRole('button', { name: 'Show shot stages' });
+  await replay.focus();
+  await replay.press('Enter');
+  await expect(page.locator('#shot-stages-canvas')).toBeVisible();
 });

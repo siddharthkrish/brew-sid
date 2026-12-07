@@ -3,33 +3,18 @@ import { icon } from '../components/icons';
 import type { WorkbenchHeroViewModel, WorkbenchRecipeViewModel } from './workbenchView';
 import { renderStageRail, type LiveStagesView } from './stageRail';
 
-/**
- * The brew screen, drawn from the "Brew (Sid)" mock rather than Beanie's
- * controls: a recipe rail on the left, the stage (phases, graph, last shot,
- * earlier shots) on the right. Markup uses its own `bs-` classes and keeps
- * only the hooks the app needs: data-action / data-field names, and the
- * `detail-canvas` and stage-rail ids.
- */
 export interface BrewStageModel {
   stages: LiveStagesView | null;
-  last: {
-    id: string;
-    label: string;
-    weight: string;
-    sub: string;
-    facts: Array<[string, string]>;
-  } | null;
-  /** Shot drawn dashed behind the chart, e.g. "Dec 6 10:55 AM". */
   ghostLabel: string | null;
   tiles: Array<{ id: string; when: string; recipe: string; spark: string | null; ghost: boolean; taste: string | null }>;
-  /** Post-shot panel for the shot on show; null when there is no shot yet. */
   after: BrewAfterModel | null;
 }
 
 export interface BrewAfterModel {
   shotId: string;
-  weight: string;
-  meta: string;
+  when: string;
+  facts: Array<{ label: string; value: string; unit: string; detail?: string }>;
+  busy?: boolean;
   /** What the shot did, one plain sentence each. */
   notes: string[];
   taste: 'sour' | 'good' | 'bitter' | null;
@@ -57,77 +42,69 @@ export function renderBrewScreen(model: BrewScreenModel): string {
   `;
 }
 
-const CHEVRON = icon('chevron-right');
-
-function beanFacts(hero: WorkbenchHeroViewModel): string {
-  const lines: string[] = [];
-  const stock = [hero.remaining ? `${hero.remaining} left` : null, hero.shotsLeft ? hero.shotsLeft.replace(/^~/, 'about ') : null]
-    .filter(Boolean)
-    .join(', ');
-  if (stock) lines.push(`${stock}.`);
-  const days = hero.age?.match(/^(\d+)\s*d/);
-  if (days) lines.push(`Roasted ${days[1]} days ago.`);
-  else if (hero.age) lines.push(`${hero.age}.`);
-  return lines.map(escapeHtml).join('<br>');
-}
+const CHEVRON = icon('chevron-down');
 
 export function renderBrewRail(hero: WorkbenchHeroViewModel, recipe: WorkbenchRecipeViewModel): string {
-  const draft = recipe.draft;
-  const tweak = recipe.derekTweak ?? null;
-  const mark = (control: string) => (derekMarkFor(tweak, control) ? ' derek-changed' : '');
-  const revert = tweak
-    ? `<button type="button" class="bs-revert" data-action="derek-revert-tweak" title="${escapeAttr(`Revert: ${tweak.summary}`)}" aria-label="${escapeAttr(`Revert Derek tweak: ${tweak.summary}`)}">Revert tweak</button>`
-    : '';
+  const { draft, derekTweak: tweak } = recipe;
+  const stock = [hero.remaining && `${hero.remaining} left`, hero.shotsLeft].filter(Boolean).join(' · ');
+  const origin = [hero.origin ?? hero.roaster, hero.age && `Roasted ${hero.age.replace(/^(\d+)d$/, '$1 days ago')}`].filter(Boolean).join(' · ');
+  const mark = (control: string) => derekMarkFor(tweak, control) ? ' derek-changed' : '';
+  const flow = recipe.pourFlowLabel ?? null;
   return `
     <aside class="bs-rail" aria-label="Recipe">
-      <section class="bs-bean">
-        <h1><button type="button" class="bs-link" data-action="open-bean-picker" aria-label="${escapeAttr(`${hero.beanName}, change bean`)}"><span class="bs-bean-name">${escapeHtml(hero.beanName)}</span>${CHEVRON}</button></h1>
-        ${beanFacts(hero) ? `<p>${beanFacts(hero)}</p>` : ''}
-      </section>
       <section class="bs-dials" aria-label="Recipe dials">
-        ${dial('Dose', 'dose', numberText(draft.dose), 'g', 0.5, mark('dose'), `<button type="button" class="bs-scale" data-action="dose-from-scale" title="Set dose to the weight on the scale" aria-label="Set dose to the weight on the scale">Use scale</button>`)}
-        ${dial('Yield', 'yield', numberText(draft.yield), 'g', 1, mark('yield'), '', recipe.weightStopDisabled === true ? 'no auto-stop' : null)}
-        ${dial('Temp', 'temperature', recipe.brewTempLabel, '°C', 0.5, mark('temp'))}
-        ${dial('Ratio', 'ratio', recipe.ratioLabel, '', 0.1, '')}
-        ${dial('Flow', 'pourFlow', recipe.pourFlowLabel ?? null, 'ml/s', 0.1, '')}
+        ${dial('Dose', 'dose', draft.dose?.toFixed(1) ?? '--', 'g', 5, 35, 0.1, mark('dose'),
+          `<button type="button" class="bs-scale" data-action="dose-from-scale" title="Use scale" aria-label="Set dose to the weight on the scale">${icon('scale')}</button>`)}
+        ${dial('Yield', 'yield', draft.yield?.toString() ?? '--', 'g', 5, 80, 0.1, mark('yield'), '', recipe.weightStopDisabled ? 'no auto-stop' : null)}
+        ${dial('Temperature', 'temperature', recipe.brewTempLabel, '°C', 70, 110, 0.5, mark('temp'))}
+        ${dial('Ratio', 'ratio', recipe.ratioLabel, '', 1, 4, 0.1, '')}
+        ${dial('Flow', 'pourFlow', flow, 'ml/s', 0.1, 6, 0.1, '')}
       </section>
-      <div class="bs-profile${mark('profile')}">
-        <button type="button" class="bs-link small" data-action="open-profile-picker" aria-label="${escapeAttr(`${draft.profileTitle ?? 'No profile'}, change profile`)}"><span>${escapeHtml(draft.profileTitle ?? 'No profile')}</span>${CHEVRON}</button>
-        <span class="bs-profile-meta">${draft.grinderSetting ? `Grind ${escapeHtml(draft.grinderSetting)}` : ''}${revert}</span>
-      </div>
+      <section class="bs-coffee" aria-label="Coffee">
+        <div class="bs-coffee-head"><h2>Coffee</h2><span>${escapeHtml(stock)}</span></div>
+        <button type="button" class="bs-select" data-action="open-bean-picker" aria-label="${escapeAttr(`${hero.beanName}, change bean`)}">
+          <span class="bs-select-icon bean">${icon('bean')}</span>
+          <span class="bs-select-copy"><strong class="bs-bean-name">${escapeHtml(hero.beanName)}</strong>${origin ? `<small>${escapeHtml(origin)}</small>` : ''}</span>
+          ${CHEVRON}
+        </button>
+        <button type="button" class="bs-select${mark('profile')}" data-action="open-profile-picker" aria-label="${escapeAttr(`${draft.profileTitle ?? 'No profile'}, change profile`)}">
+          <span class="bs-select-icon profile">${icon('waves')}</span>
+          <span class="bs-select-copy"><strong>${escapeHtml(draft.profileTitle ?? 'No profile')}</strong>${hero.roastLevel || draft.grinderSetting ? `<small>${escapeHtml([hero.roastLevel, draft.grinderSetting && `Grind ${draft.grinderSetting}`].filter(Boolean).join(' · '))}</small>` : ''}</span>
+          ${CHEVRON}
+        </button>
+        ${tweak ? `<button type="button" class="bs-revert" data-action="derek-revert-tweak" title="${escapeAttr(`Revert: ${tweak.summary}`)}" aria-label="${escapeAttr(`Revert Derek tweak: ${tweak.summary}`)}">Revert Derek tweak</button>` : ''}
+      </section>
+      <div class="bs-recipe-status" role="status">${escapeHtml(recipe.notice ?? '')}</div>
     </aside>
   `;
 }
 
-function numberText(value: number | null | undefined): string {
-  return value == null ? '--' : value.toString();
-}
-
-// One dial is one row: its name, a minus / number / plus stepper, and (for
-// dose) the Use scale button. A null value dims the row, e.g. Flow on a
-// pressure-led profile that has no pour flow to set.
 function dial(
   label: string,
   field: string,
   value: string | null,
   unit: string,
+  min: number,
+  max: number,
   step: number,
   markClass: string,
   extra = '',
   note: string | null = null
 ): string {
   const off = value == null;
-  const dis = off ? ' disabled' : '';
-  const shown = off ? '&ndash;' : escapeHtml(value);
+  const numericValue = value == null || value === '--' ? null : Number(value.replace(/^1:/, ''));
+  // Keep imported recipes in view even when they exceed the usual dial span.
+  const start = numericValue == null ? min : Math.min(min, numericValue);
+  const end = numericValue == null ? max : Math.max(max, numericValue);
+  const position = numericValue == null ? 0 : (numericValue - start) / (end - start) * 100;
+  const disabled = off || (field === 'ratio' && numericValue == null);
   return `
-    <div class="bs-dial${markClass}${off ? ' is-off' : ''}${extra ? ' has-extra' : ''}" data-dial="${escapeAttr(field)}">
-      <span class="bs-lab">${escapeHtml(label)}${note ? `<em class="bs-note">${escapeHtml(note)}</em>` : ''}</span>
-      <div class="bs-step">
-        <button type="button"${dis} class="bs-nudge" data-action="adjust" data-field="${escapeAttr(field)}" data-delta="${-step}" aria-label="Decrease ${escapeAttr(label)}">&minus;</button>
-        <button type="button"${dis} class="bs-val" data-action="edit-field" data-field="${escapeAttr(field)}"${off ? ' title="This profile is pressure-led, so it has no pour flow to set"' : ''}><span>${shown}</span>${unit && !off ? `<small>${escapeHtml(unit)}</small>` : ''}</button>
-        <button type="button"${dis} class="bs-nudge" data-action="adjust" data-field="${escapeAttr(field)}" data-delta="${step}" aria-label="Increase ${escapeAttr(label)}">+</button>
+    <div class="bs-dial${markClass}${off ? ' is-off' : ''}" data-dial="${field}">
+      <div class="bs-dial-head">
+        <label for="bs-range-${field}">${label}</label>${extra}${note ? `<small>${escapeHtml(note)}</small>` : ''}
+        <button type="button" class="bs-val" data-action="edit-field" data-field="${field}" aria-label="Edit ${label}" ${disabled ? 'disabled' : ''}><span data-range-value>${escapeHtml(value ?? '–')}</span>${unit ? `<small>${unit}</small>` : ''}</button>
       </div>
-      ${extra}
+      <input id="bs-range-${field}" class="bs-range" type="range" data-action="brew-recipe-field" data-field="${field}" min="${start}" max="${end}" step="${step}" value="${numericValue ?? start}" style="--range-fill:${position}%" ${disabled ? 'disabled' : ''}>
     </div>
   `;
 }
@@ -142,56 +119,62 @@ function derekMarkFor(tweak: WorkbenchRecipeViewModel['derekTweak'], control: st
 }
 
 export function renderBrewStage(stage: BrewStageModel): string {
-  const afterHtml = stage.after ? renderAfter(stage.after) : '';
+  const after = stage.after;
   return `
     <section class="bs-stage" aria-label="Brew">
-      ${renderStageRail(stage.stages, 'home-stage-rail')}
-      <div class="bs-chart-row${afterHtml ? ' has-after' : ''}">
-        <div class="bs-chart-col">
-          <div class="bs-chart">
-            ${
-              stage.last
-                ? `<canvas id="detail-canvas" class="live-canvas detail-canvas stage-canvas" data-action="shot-stages" role="button" aria-label="Show shot stages" title="Show shot stages"></canvas>
-                   ${stage.ghostLabel ? `<span class="bs-ghost-chip">Dashed: ${escapeHtml(stage.ghostLabel)}</span>` : ''}`
-                : '<p class="bs-empty">Pull a shot and its graph shows up here.</p>'
-            }
-          </div>
-          ${stage.after && stage.after.notes.length > 0 ? `<div class="bs-notes"><h3>What the shot did</h3><ul>${stage.after.notes.map((note) => `<li>${note}</li>`).join('')}</ul></div>` : ''}
+      <div class="bs-stage-head">
+        <h2>Last extraction</h2>
+        ${after ? renderTaste(after) : ''}
+        ${after?.when ? `<span class="bs-shot-time">${icon('timer')}${escapeHtml(after.when)}</span>` : ''}
+      </div>
+      ${after ? `<div class="bs-results">${after.facts.map(({ label, value, unit, detail }) => `
+        <article class="bs-result"><h3>${escapeHtml(label)}</h3>
+          <div><strong>${escapeHtml(value)}</strong> ${unit ? `<small>${escapeHtml(unit)}</small>` : ''}</div>
+          ${detail ? `<p>${escapeHtml(detail)}</p>` : ''}
+        </article>`).join('')}</div>` : ''}
+      <section class="bs-chart-card" aria-label="Extraction curve">
+        <div class="bs-chart-head">
+          <div><h3>Extraction curve</h3>${stage.ghostLabel ? `<p>Dashed: ${escapeHtml(stage.ghostLabel)}</p>` : ''}</div>
+          ${after ? `<div class="bs-chart-legend"><span class="pressure">Pressure · bar</span><span class="flow">Flow · ml/s</span></div>` : ''}
         </div>
-        ${afterHtml}
-      </div>
-      <div class="bs-earlier" aria-label="Earlier shots">
-        <h2>Earlier</h2>
-        ${stage.tiles.map(renderTile).join('')}
-      </div>
+        ${after ? `
+          <div class="bs-chart"><canvas id="detail-canvas" class="live-canvas detail-canvas stage-canvas" data-action="shot-stages" aria-label="Pressure and flow chart"></canvas></div>
+          <button type="button" class="bs-replay" data-action="shot-stages">Show shot stages</button>
+        ` : '<p class="bs-empty">Your next shot will appear here.</p>'}
+      </section>
+      ${after ? renderAnalysis(after) : ''}
+      ${stage.stages?.steps.length || stage.tiles.length ? `<div class="bs-inspect">
+        ${stage.stages?.steps.length ? `<details data-remember-open class="bs-disclosure" id="brew-profile-phases"><summary>Profile phases</summary>${renderStageRail(stage.stages, 'home-stage-rail')}</details>` : ''}
+        ${stage.tiles.length ? `<details data-remember-open class="bs-disclosure" id="brew-earlier-shots"><summary>Compare earlier shots</summary><div class="bs-earlier">${stage.tiles.map(renderTile).join('')}</div></details>` : ''}
+      </div>` : ''}
     </section>
   `;
 }
 
 const TASTE_LABEL = { sour: 'Sour', good: 'Good', bitter: 'Bitter' } as const;
 
-// Post-shot panel: the result, how it tasted, and advice from Derek or Claude.
-function renderAfter(after: BrewAfterModel): string {
-  const seg = (['sour', 'good', 'bitter'] as const)
-    .map(
-      (taste) =>
-        `<button type="button" data-action="set-shot-taste" data-id="${escapeAttr(after.shotId)}" data-value="${taste}" aria-pressed="${after.taste === taste}">${TASTE_LABEL[taste]}</button>`
-    )
-    .join('');
-  const tab = (source: 'derek' | 'claude', label: string, pip: boolean) =>
-    `<button type="button" role="tab" data-action="set-advice-source" data-value="${source}" aria-selected="${after.source === source}">${label}${pip ? '<i class="bs-pip" aria-label="has a note"></i>' : ''}</button>`;
+function renderTaste(after: BrewAfterModel): string {
+  return `<div class="bs-seg" role="group" aria-label="How did it taste?">
+    ${(['sour', 'good', 'bitter'] as const).map((taste) =>
+      `<button type="button" data-action="set-shot-taste" data-id="${escapeAttr(after.shotId)}" data-value="${taste}" aria-pressed="${after.taste === taste}" ${after.busy ? 'disabled' : ''}>${TASTE_LABEL[taste]}</button>`
+    ).join('')}
+  </div>`;
+}
+
+function renderAnalysis(after: BrewAfterModel): string {
+  const tab = (source: 'derek' | 'claude', label: string, hasNote: boolean) =>
+    `<button type="button" data-action="set-advice-source" data-value="${source}" aria-pressed="${after.source === source}">${label}${hasNote ? '<i class="bs-pip" aria-label="has a note"></i>' : ''}</button>`;
   return `
-    <section class="bs-after" aria-label="Shot result">
-      <div class="bs-result"><b>${escapeHtml(after.weight)}<small>g</small></b><span>${escapeHtml(after.meta)}</span></div>
-      <div class="bs-taste">
-        <h3>How did it taste?</h3>
-        <div class="bs-spectrum" aria-hidden="true"></div>
-        <div class="bs-seg" role="group" aria-label="Taste">${seg}</div>
-      </div>
-      <div class="bs-advice">
-        <div class="bs-tabs" role="tablist" aria-label="Suggestion source">
-          ${tab('derek', 'Derek', after.derek.answer != null)}${tab('claude', 'Claude', after.claude != null)}
+    <section class="bs-analysis" aria-label="Shot analysis">
+      <span class="bs-analysis-icon">${icon('sparkles')}</span>
+      <div class="bs-analysis-copy">
+        <div class="bs-analysis-head">
+          <h3>Shot analysis</h3>
+          <div class="bs-tabs" role="group" aria-label="Suggestion source">
+            ${tab('derek', 'Derek', after.derek.answer != null)}${tab('claude', 'Claude', after.claude != null)}
+          </div>
         </div>
+        ${after.notes.length ? `<p class="bs-prose bs-summary">${escapeHtml(after.notes.join(' '))}</p>` : ''}
         <div class="bs-advice-body">${after.source === 'derek' ? renderDerek(after) : renderClaude(after)}</div>
       </div>
     </section>
@@ -209,7 +192,6 @@ function renderDerek(after: BrewAfterModel): string {
   }
   if (!enabled) return '<p class="bs-empty-note">Derek is not available on this machine.</p>';
   return `
-    <p class="bs-empty-note">Ask Derek about this shot and he will suggest one change for the next one.</p>
     <button type="button" class="bs-primary" data-action="derek-dial-in" data-id="${escapeAttr(after.shotId)}">Ask Derek</button>`;
 }
 

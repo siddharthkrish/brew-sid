@@ -392,6 +392,7 @@ export interface HomeStageInput {
   stages: LiveStagesView | null;
   adviceSource?: 'derek' | 'claude';
   derekEnabled?: boolean;
+  busy?: boolean;
 }
 
 /** Data for the brew stage: the last shot's read-out and the earlier-shots strip. */
@@ -404,7 +405,6 @@ export function homeStageModel(input: HomeStageInput): BrewStageModel {
   const span = Math.max(30, ...spans.map((samples) => samples[samples.length - 1]?.t ?? 0));
   return {
     stages: input.stages,
-    last: selected ? stageLastShot(selected) : null,
     ghostLabel: ghost ? stageShotLabel(ghost) : null,
     tiles: earlier.map((shot, index) => ({
       id: shot.id,
@@ -424,7 +424,7 @@ function stageAfter(shot: ShotRecord, history: ShotRecord[], input: HomeStageInp
   const duration = shotDurationSeconds(shot);
   const notes: string[] = [];
   if (stats.peakPressure != null) {
-    notes.push(`Pressure peaked at <b>${stats.peakPressure.toFixed(1)} bar</b>${stats.avgFlow != null ? `, flow averaged <b>${stats.avgFlow.toFixed(1)} ml/s</b>` : ''}.`);
+    notes.push(`Pressure peaked at ${stats.peakPressure.toFixed(1)} bar${stats.avgFlow != null ? `, flow averaged ${stats.avgFlow.toFixed(1)} ml/s` : ''}.`);
   }
   if (duration != null) {
     const others = history
@@ -433,21 +433,31 @@ function stageAfter(shot: ShotRecord, history: ShotRecord[], input: HomeStageInp
       .filter((value): value is number => value != null)
       .sort((a, b) => a - b);
     if (others.length >= 3) {
-      const median = others[Math.floor(others.length / 2)]!;
+      const median = (others[Math.floor((others.length - 1) / 2)]! + others[Math.floor(others.length / 2)]!) / 2;
       const diff = duration - median;
       notes.push(
         Math.abs(diff) < 5
-          ? `<b>${Math.round(duration)} s</b> in total, in line with your other shots.`
-          : `<b>${Math.round(duration)} s</b> in total, ${diff > 0 ? 'slower' : 'faster'} than your other shots (median ${Math.round(median)} s).`
+          ? `${Math.round(duration)} s in total, in line with your other shots.`
+          : `${Math.round(duration)} s in total, ${diff > 0 ? 'slower' : 'faster'} than your other shots (median ${Math.round(median)} s).`
       );
     }
   }
   const derekAnswer = latestDerekAnswer(shot);
   const claude = readClaudeNote(shot);
+  const measuredDose = positiveShotValue(shot.annotations?.actualDoseWeight);
+  const yieldOut = positiveShotValue(shot.annotations?.actualYield) ?? positiveShotValue(stats.endWeight);
+  const ratio = ratioFor(measuredDose ?? recipe.dose, yieldOut);
   return {
     shotId: shot.id,
-    weight: stats.endWeight == null ? '--' : stats.endWeight.toFixed(1),
-    meta: `${formatGrams(recipe.dose)} in${duration != null ? `, ${Math.round(duration)} s` : ''}`,
+    when: stageShotLabel(shot),
+    busy: input.busy,
+    facts: [
+      { label: 'Dose in', value: (measuredDose ?? recipe.dose)?.toFixed(1) ?? '–', unit: 'g',
+        detail: measuredDose == null && recipe.dose != null ? 'Recipe target' : undefined },
+      { label: 'Yield out', value: yieldOut?.toFixed(1) ?? '–', unit: 'g',
+        detail: ratio == null ? undefined : `${formatRatio(ratio)} ratio` },
+      { label: 'Brew time', value: duration?.toFixed(1) ?? '–', unit: 's' }
+    ],
     notes,
     taste: readTaste(shot),
     source: input.adviceSource ?? 'derek',
@@ -472,23 +482,8 @@ function stageShotLabel(shot: ShotRecord): string {
   return [date, clock].filter(Boolean).join(' ');
 }
 
-function stageLastShot(shot: ShotRecord): BrewStageModel['last'] {
-  const recipe = recipeFromShot(shot);
-  const stats = buildShotStats(shot);
-  const duration = shotDurationLabel(shot);
-  const facts: Array<[string, string]> = [];
-  if (duration) facts.push(['Time', duration]);
-  if (stats.peakPressure != null) facts.push(['Peak pressure', `${stats.peakPressure.toFixed(1)} bar`]);
-  if (stats.avgFlow != null) facts.push(['Avg flow', `${stats.avgFlow.toFixed(1)} ml/s`]);
-  if (stats.avgTemperature != null) facts.push(['Avg temp', `${stats.avgTemperature.toFixed(1)}°C`]);
-  const date = shotDateShortLabel(shot.timestamp);
-  return {
-    id: shot.id,
-    label: date ? `Last shot, ${date}` : 'Last shot',
-    weight: stats.endWeight == null ? '--' : stats.endWeight.toFixed(1),
-    sub: `${shotRecipeDisplay(shot, recipe)}${duration ? ` in ${duration}` : ''}`,
-    facts
-  };
+function positiveShotValue(value: number | null | undefined): number | null {
+  return value != null && Number.isFinite(value) && value > 0 ? value : null;
 }
 
 // Cup-weight curve of a saved shot, as {t seconds, grams} samples.

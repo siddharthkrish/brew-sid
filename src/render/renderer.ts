@@ -25,8 +25,32 @@ export function isTextEntryElement(el: HTMLElement): boolean {
   return false;
 }
 
+// Preview the slider locally during a drag. The change event commits the recipe.
+export function previewBrewRange(input: HTMLInputElement): void {
+  const number = input.valueAsNumber;
+  const fraction = (number - Number(input.min)) / (Number(input.max) - Number(input.min));
+  input.style.setProperty('--range-fill', `${100 * fraction}%`);
+  const value = input.parentElement?.querySelector('[data-range-value]');
+  if (!value) return;
+  const field = input.dataset.field;
+  value.textContent = field === 'ratio' ? `1:${number.toFixed(1)}`
+    : field === 'yield' ? input.value : number.toFixed(1);
+}
+
 // Morph-time policy for elements that outlive a render.
 const onBeforeElUpdated = (fromEl: HTMLElement, toEl: HTMLElement): boolean => {
+  if (fromEl.dataset.rememberOpen != null && toEl.dataset.rememberOpen != null) {
+    toEl.toggleAttribute('open', fromEl.hasAttribute('open'));
+  }
+  if (fromEl.dataset.dial != null && fromEl.dataset.dial === toEl.dataset.dial) {
+    const active = document.activeElement;
+    if (active instanceof HTMLInputElement && fromEl.contains(active) &&
+      active.dataset.action === 'brew-recipe-field' && active.value !== active.defaultValue) {
+      const next = toEl.querySelector<HTMLInputElement>('.bs-range');
+      // The document still carries a draft thumb position during a pointer drag.
+      if (next && !next.disabled && next.defaultValue === active.defaultValue) return false;
+    }
+  }
   // Identical subtree: nothing to do, skip the whole branch.
   if (fromEl.isEqualNode(toEl)) return false;
   // Charts draw imperatively and size their canvas for DPR — the template's

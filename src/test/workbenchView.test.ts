@@ -30,8 +30,8 @@ run('workbench renders topbar metrics, hero bean actions, recipe controls, and h
   includes(html, 'Water - steam, water, flush (cleaning due)');
   includes(html, 'Milky &amp; Cake');
   includes(html, 'data-action="open-bean-picker"');
-  includes(html, '118g left, about 6 shots.');
-  includes(html, 'Roasted 3 days ago.');
+  includes(html, '118g left · ~6 shots');
+  includes(html, 'Roasted 3 days ago');
   includes(html, 'data-action="open-profile-picker"');
   includes(html, 'data-action="dose-from-scale"');
   // One row per dial, in the agreed order.
@@ -40,12 +40,12 @@ run('workbench renders topbar metrics, hero bean actions, recipe controls, and h
     throw new Error('Expected dose, yield, temp, ratio, flow rows in that order');
   }
   excludes(html, 'hero-rotation');
-  includes(html, 'data-field="dose" data-delta="-0.5"');
+  includes(html, 'type="range" data-action="brew-recipe-field" data-field="dose"');
   excludes(html, 'data-field="grinderSetting"');
   includes(html, 'Grind 7 &lt;fine&gt;');
   excludes(html, 'recipe-apply-chip');
   includes(html, 'class="bs-stage"');
-  includes(html, 'id="home-stage-rail"');
+  includes(html, 'Last extraction');
 });
 
 run('workbench marks the status stat with the alert tone when the gateway link is down', () => {
@@ -138,14 +138,13 @@ run('workbench marks the yield control when the profile turns weight stops off',
 
 run('workbench dims the flow row unless the profile has a flow-controlled pour', () => {
   const withFlow = renderWorkbench(model({ recipe: { ...model().recipe, pourFlowLabel: '1.5' } }));
-  includes(withFlow, 'data-field="pourFlow" data-delta="-0.1"');
-  includes(withFlow, 'data-field="pourFlow" data-delta="0.1"');
-  includes(withFlow, '<span>1.5</span>');
+  includes(withFlow, 'data-field="pourFlow" min="0.1" max="6" step="0.1" value="1.5"');
+  includes(withFlow, '<span data-range-value>1.5</span>');
   excludes(withFlow, 'is-off');
 
   const without = renderWorkbench(model());
   includes(without, 'bs-dial is-off');
-  includes(without, 'disabled class="bs-nudge" data-action="adjust" data-field="pourFlow"');
+  includes(without, 'value="0.1" style="--range-fill:0%" disabled>');
 });
 
 run('page header escapes the title and back value while preserving action html', () => {
@@ -275,7 +274,7 @@ function model(overrides: Partial<WorkbenchViewModel> = {}): WorkbenchViewModel 
       ratioLabel: '1:2.3',
       brewTempLabel: '93.0'
     },
-    stage: { stages: null, last: null, ghostLabel: null, tiles: [], after: null }
+    stage: { stages: null, ghostLabel: null, tiles: [], after: null }
   };
   return { ...base, ...overrides };
 }

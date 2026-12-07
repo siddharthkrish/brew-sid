@@ -270,7 +270,7 @@ export function buildWorkflowUpdate(
   if (profile && draft.brewTemp != null) {
     profile = withProfileTemperature(profile, draft.brewTemp);
   }
-  if (profile && draft.pourFlow != null) {
+  if (profile && draft.pourFlow != null && draft.pourFlow !== profilePourFlow(profile)) {
     profile = withProfilePourFlow(profile, draft.pourFlow);
   }
   return {

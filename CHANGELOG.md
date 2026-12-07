@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.6-sid.1 - 2026-12-07
+
+- Yield, Temp, Ratio and Flow now use the full width of the rail, so the number no longer
+  overlaps the minus and plus buttons. Dose keeps its Use scale button beside it.
+- The Flow row is always shown. On a pressure-led profile it is dimmed with a dash,
+  because there is no pour flow to set.
+
 ## v0.4.5-sid.1 - 2026-12-07
 
 - Every dial in the recipe rail now has its own row, in the order Dose, Yield, Temp, Ratio,

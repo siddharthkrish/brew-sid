@@ -267,7 +267,7 @@ export function renderRecipeEditor(model: WorkbenchRecipeViewModel): string {
         : null)}
       ${controlTemp(model.brewTempLabel, mark('temp'))}
       ${controlRatio(model.ratioLabel)}
-      ${model.pourFlowLabel == null ? '' : controlPourFlow(model.pourFlowLabel)}
+      ${controlPourFlow(model.pourFlowLabel ?? null)}
       ${controlProfile(draft.profileTitle ?? 'No profile', model.derekTweak, mark('profile'), draft.grinderSetting)}
     </section>
   `;
@@ -371,14 +371,17 @@ function controlRatio(label: string): string {
   `;
 }
 
-function controlPourFlow(label: string): string {
+function controlPourFlow(label: string | null): string {
+  // Pressure-led profiles have no pour flow to set: keep the row, dimmed.
+  const off = label == null;
+  const dis = off ? ' disabled' : '';
   return `
-    <div class="control panel pour-flow-control">
-      <label>Pour flow <span class="control-unit">ml/s</span></label>
+    <div class="control panel pour-flow-control${off ? ' is-off' : ''}">
+      <label>Flow</label>
       <div class="stepper compact-stepper">
-        <button data-action="adjust" data-field="pourFlow" data-delta="-0.1" aria-label="Decrease pour flow">${icon('minus')}</button>
-        <button class="value-button" data-action="edit-field" data-field="pourFlow">${escapeHtml(label)}</button>
-        <button data-action="adjust" data-field="pourFlow" data-delta="0.1" aria-label="Increase pour flow">${icon('plus')}</button>
+        <button${dis} data-action="adjust" data-field="pourFlow" data-delta="-0.1" aria-label="Decrease pour flow">${icon('minus')}</button>
+        <button${dis} class="value-button" data-action="edit-field" data-field="pourFlow" title="${off ? 'This profile is pressure-led, so it has no pour flow to set' : 'Pour flow, ml/s'}">${off ? '&ndash;' : escapeHtml(label)}</button>
+        <button${dis} data-action="adjust" data-field="pourFlow" data-delta="0.1" aria-label="Increase pour flow">${icon('plus')}</button>
       </div>
     </div>
   `;

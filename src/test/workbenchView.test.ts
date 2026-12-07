@@ -152,7 +152,7 @@ run('workbench marks the yield control when the profile turns weight stops off',
   excludes(normal, 'no auto-stop');
 });
 
-run('workbench shows the pour flow control only when the profile has a flow-controlled pour', () => {
+run('workbench dims the flow row unless the profile has a flow-controlled pour', () => {
   const withFlow = renderWorkbench(model({ recipe: { ...model().recipe, pourFlowLabel: '1.5' } }));
   includes(withFlow, 'pour-flow-control');
   includes(withFlow, 'data-field="pourFlow" data-delta="-0.1"');
@@ -160,8 +160,8 @@ run('workbench shows the pour flow control only when the profile has a flow-cont
   includes(withFlow, '>1.5<');
 
   const without = renderWorkbench(model());
-  excludes(without, 'pour-flow-control');
-  excludes(without, 'data-field="pourFlow"');
+  includes(without, 'pour-flow-control is-off');
+  excludes(withFlow, 'is-off');
 });
 
 run('page header escapes the title and back value while preserving action html', () => {

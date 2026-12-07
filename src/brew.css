@@ -215,7 +215,16 @@ body,
 }
 
 .brew-rail .recipe-grid > .control > .compact-stepper {
+  grid-column: 2 / 4;
+}
+
+/* Dose shares its row with Use scale; every other dial takes the full width. */
+.brew-rail .recipe-grid > .control:has(> .dose-from-scale) > .compact-stepper {
   grid-column: 2;
+}
+
+.brew-rail .pour-flow-control.is-off {
+  opacity: 0.45;
 }
 
 .brew-rail .recipe-grid > .control > .dose-from-scale {

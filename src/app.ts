@@ -354,6 +354,7 @@ import {
   compareHistoryShot,
   liveGhostReference,
   renderHistoryView,
+  renderHomeStage as renderHomeStageView,
   renderShotStagesModal as renderShotStagesModalView,
   selectedHistoryShot as selectHistoryShot
 } from './views/historyView';
@@ -501,6 +502,7 @@ type ApplyState = 'idle' | 'pending' | 'applied' | 'failed' | 'stale';
 // still in the service state (the DE1 steam puff / purge).
 type View =
   | 'workbench'
+  | 'history'
   | 'flow-calibrator'
   | 'settings'
   | 'machine'
@@ -2675,7 +2677,7 @@ export class BeanieApp {
     const bean = this.selectedBean();
     if (!bean || !this.hasLiveGatewayReadAuthority() || this.state.busy || this.shotRefreshInFlight) return;
     if (this.presentationActivity.isSuspended) return;
-    if (document.visibilityState !== 'visible' || this.state.view !== 'workbench') return;
+    if (document.visibilityState !== 'visible' || this.state.view !== 'workbench' && this.state.view !== 'history') return;
     if (this.state.liveActive || this.state.liveFinalizing || this.state.shotsLoadingMore) return;
     // Skip while a modal covers the workbench: the shot list isn't visible, and a
     // re-render would disrupt in-progress editing (e.g. the bean picker forms).
@@ -6594,7 +6596,14 @@ export class BeanieApp {
             this.state.workflow?.profile
         )
       },
-      historyHtml: this.renderHistory()
+      stageHtml: renderHomeStageView({
+        shots: this.state.shots,
+        detailShotId: this.state.detailShotId,
+        compareShotId: this.state.compareShotId,
+        stages: this.liveStagesView(),
+        status: topbarStats.machine.text,
+        startsOnMachine: !machineCommandsAvailable(this.state.demo, this.state.machineInfo)
+      })
     });
   }
 
@@ -6657,6 +6666,8 @@ export class BeanieApp {
         return renderFlowCalibratorPage(this.flowCalibrator.pageProjection());
       case 'settings':
         return this.renderSettingsPage();
+      case 'history':
+        return `${this.pageHeader('History')}<main class="workbench history-page"><section class="brew-stage">${this.renderHistory()}</section></main>`;
       case 'machine':
         return this.renderMachinePage();
       case 'profiles':

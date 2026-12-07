@@ -66,21 +66,21 @@ export const LIVE_SERIES: LiveSeriesDefinition[] = [
     key: 'pressure',
     label: 'Pressure',
     shortLabel: 'Pressure',
-    color: '#50c17b',
+    color: '#85386b',
     value: (machine) => numeric(machine?.pressure)
   },
   {
     key: 'flow',
     label: 'Flow',
     shortLabel: 'Flow',
-    color: '#7ca8ff',
+    color: '#0e7c80',
     value: (machine) => numeric(machine?.flow)
   },
   {
     key: 'targetPressure',
     label: 'Target pressure',
     shortLabel: 'Target pressure',
-    color: '#7fcf9f',
+    color: '#c79bb8',
     dashArray: '6 5',
     value: (machine) => numeric(machine?.targetPressure)
   },
@@ -88,7 +88,7 @@ export const LIVE_SERIES: LiveSeriesDefinition[] = [
     key: 'targetFlow',
     label: 'Target flow',
     shortLabel: 'Target flow',
-    color: '#a9c6ff',
+    color: '#7fbcbd',
     dashArray: '6 5',
     value: (machine) => numeric(machine?.targetFlow)
   },
@@ -96,7 +96,7 @@ export const LIVE_SERIES: LiveSeriesDefinition[] = [
     key: 'groupTemperature',
     label: 'Temp / 10',
     shortLabel: 'Temp / 10',
-    color: '#ff5a67',
+    color: '#b9770e',
     value: (machine) => numeric(machine?.groupTemperature) ?? numeric(machine?.mixTemperature),
     scale: (value) => value / 10
   },
@@ -104,7 +104,7 @@ export const LIVE_SERIES: LiveSeriesDefinition[] = [
     key: 'targetTemperature',
     label: 'Target temp /10',
     shortLabel: 'Target temp',
-    color: '#ff97a0',
+    color: '#dcb877',
     dashArray: '6 5',
     value: (machine) =>
       numeric(machine?.targetGroupTemperature) ?? numeric(machine?.targetMixTemperature),
@@ -114,7 +114,7 @@ export const LIVE_SERIES: LiveSeriesDefinition[] = [
     key: 'weightFlow',
     label: 'Weight flow',
     shortLabel: 'Weight flow',
-    color: '#8a6d1c',
+    color: '#16222a',
     value: (_machine, scale) => numeric(scale?.weightFlow)
   }
 ];

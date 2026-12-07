@@ -356,3 +356,93 @@ export function renderShotStagesModal(input: {
     </div>
   `;
 }
+
+// ---- Home stage -----------------------------------------------------------
+// The brew screen's right-hand side: the profile's phases, the graph of the
+// selected (default: latest) shot, its headline numbers, and a strip of the
+// shots before it. Tapping a tile selects that shot, which is also the shot the
+// next pull's ghost trace is read against. The graph canvas is the same
+// #detail-canvas the History page binds, so it is drawn by the same path.
+
+export interface HomeStageInput {
+  shots: ShotRecord[];
+  detailShotId: string | null;
+  compareShotId: string | null;
+  stages: LiveStagesView | null;
+  /** Machine status word, e.g. "Ready". */
+  status: string;
+  /** True when this machine cannot start a shot from the skin (GHC present). */
+  startsOnMachine: boolean;
+}
+
+export function renderHomeStage(input: HomeStageInput): string {
+  const history = historyShots(input.shots);
+  const selected = selectedHistoryShot(input.shots, input.detailShotId);
+  const compare = compareHistoryShot(input.shots, input.detailShotId, input.compareShotId);
+  return `
+    <section class="home-stage panel" aria-label="Brew">
+      ${renderStageRail(input.stages, 'home-stage-rail')}
+      <div class="stage-main">
+        <div class="detail-chart stage-chart">
+          ${compare ? renderCompareChip(compare) : ''}
+          ${
+            selected
+              ? `<canvas id="detail-canvas" class="live-canvas detail-canvas" data-action="shot-stages" role="button" aria-label="Show shot stages" title="Show shot stages"></canvas>`
+              : '<p class="empty-history">Pull a shot and its graph shows up here.</p>'
+          }
+        </div>
+        ${selected ? renderStageReadout(selected) : ''}
+      </div>
+      <div class="stage-bottom">
+        <div class="stage-status" role="status">
+          <strong>${escapeHtml(input.status)}</strong>
+          <span>${input.startsOnMachine ? 'Start the shot on the machine.' : 'Ready for a shot.'}</span>
+        </div>
+        <div class="stage-earlier" aria-label="Earlier shots">
+          ${history
+            .slice(0, 6)
+            .map((shot) => renderEarlierTile(shot, shot.id === selected?.id))
+            .join('')}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderStageReadout(shot: ShotRecord): string {
+  const recipe = recipeFromShot(shot);
+  const stats = buildShotStats(shot);
+  const duration = shotDurationLabel(shot);
+  const end = stats.endWeight;
+  const rows: Array<[string, string]> = [];
+  if (duration) rows.push(['Time', duration]);
+  if (stats.peakPressure != null) rows.push(['Peak pressure', `${stats.peakPressure.toFixed(1)} bar`]);
+  if (stats.avgFlow != null) rows.push(['Avg flow', `${stats.avgFlow.toFixed(1)} ml/s`]);
+  if (stats.avgTemperature != null) rows.push(['Avg temp', `${stats.avgTemperature.toFixed(1)}°C`]);
+  const date = shotDateShortLabel(shot.timestamp);
+  return `
+    <div class="stage-read">
+      <div class="stage-last">
+        <span class="stage-last-label">${date ? `Last shot, ${escapeHtml(date)}` : 'Last shot'}</span>
+        <div class="stage-weight"><strong>${end == null ? '--' : escapeHtml(end.toFixed(1))}</strong><em>g</em></div>
+        <span class="stage-last-sub">${escapeHtml(shotRecipeDisplay(shot, recipe))}${duration ? ` in ${escapeHtml(duration)}` : ''}</span>
+      </div>
+      <dl class="stage-facts">
+        ${rows.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join('')}
+      </dl>
+    </div>
+  `;
+}
+
+function renderEarlierTile(shot: ShotRecord, active: boolean): string {
+  const recipe = recipeFromShot(shot);
+  const date = shotDateShortLabel(shot.timestamp);
+  const time = new Date(shot.timestamp);
+  const clock = Number.isNaN(time.valueOf()) ? '' : time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return `
+    <button type="button" class="earlier-tile ${active ? 'active' : ''}" data-action="select-history-shot" data-id="${escapeAttr(shot.id)}" aria-pressed="${active}">
+      <span class="earlier-when">${escapeHtml([date, clock].filter(Boolean).join(' '))}</span>
+      <span class="earlier-recipe">${escapeHtml(shotRecipeDisplay(shot, recipe))}</span>
+    </button>
+  `;
+}

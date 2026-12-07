@@ -278,7 +278,7 @@ function model(overrides: Partial<WorkbenchViewModel> = {}): WorkbenchViewModel 
       ratioLabel: '1:2.3',
       brewTempLabel: '93.0'
     },
-    historyHtml: '&lt;history&gt;'
+    stageHtml: '&lt;history&gt;'
   };
   return { ...base, ...overrides };
 }

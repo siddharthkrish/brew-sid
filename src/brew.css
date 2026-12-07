@@ -162,22 +162,40 @@ body,
   grid-column: 1 / -1;
 }
 
-.brew-rail .recipe-grid > :nth-child(3) {
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
 .brew-rail .recipe-grid > :nth-child(6) {
   margin-top: auto;
 }
 
 .brew-rail .control,
 .brew-rail .select-control {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   padding: 0;
   border: 0;
   gap: 6px;
+  overflow: visible;
+}
+
+.brew-rail .recipe-grid > :nth-child(3) {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.brew-rail .recipe-grid > :nth-child(3) .compact-stepper {
+  grid-template-columns: 1fr auto auto;
+}
+
+.brew-rail .recipe-grid > :nth-child(3) .compact-stepper .value-button {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 30px;
+}
+
+.brew-rail .recipe-grid > :nth-child(3) .compact-stepper > button:not(.value-button) {
+  grid-row: 1;
+  width: 44px;
 }
 
 .brew-rail .control label,
@@ -222,20 +240,6 @@ body,
 
 .brew-rail .compact-stepper > button:not(.value-button):active {
   background: color-mix(in srgb, var(--ink) 16%, transparent);
-}
-
-.brew-rail .recipe-grid > :nth-child(3) .compact-stepper {
-  grid-template-columns: 1fr auto auto;
-}
-
-.brew-rail .recipe-grid > :nth-child(3) .compact-stepper .value-button {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.brew-rail .recipe-grid > :nth-child(3) .compact-stepper > button:not(.value-button) {
-  grid-row: 1;
-  width: 44px;
 }
 
 .brew-rail .dose-from-scale {
@@ -439,4 +443,195 @@ body,
 
 .live-readout:nth-child(2) label {
   display: none;
+}
+
+/* ---- Home stage ---- */
+.home-stage {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 22px 26px;
+}
+
+.home-stage .live-stage-rail {
+  flex-direction: row;
+  width: auto;
+  overflow: visible;
+  gap: 4px;
+}
+
+.home-stage .live-stage-rail[hidden] {
+  display: none;
+}
+
+.stage-main {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 22px;
+}
+
+.stage-chart {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  position: relative;
+}
+
+.stage-chart .live-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.stage-read {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+}
+
+.stage-last {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stage-last-label,
+.stage-last-sub {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.stage-weight {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.stage-weight strong {
+  font-size: 88px;
+  font-weight: 300;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+}
+
+.stage-weight em {
+  font-style: normal;
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.stage-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+  align-items: baseline;
+  font-size: 15px;
+}
+
+.stage-facts dt {
+  color: var(--muted);
+}
+
+.stage-facts dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-bottom {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 22px;
+  align-items: stretch;
+}
+
+.stage-status {
+  min-width: 250px;
+  min-height: 78px;
+  padding: 0 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 39px;
+  background: var(--ink);
+  color: var(--panel);
+}
+
+.stage-status strong {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.stage-status span {
+  font-size: 13px;
+  color: color-mix(in srgb, var(--panel) 70%, transparent);
+}
+
+.stage-earlier {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.earlier-tile {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
+}
+
+.earlier-tile.active {
+  border-color: var(--ink);
+  background: transparent;
+}
+
+.earlier-when {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.earlier-recipe {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-page .history-panel {
+  height: 100%;
+}
+
+/* ---- The live shot takes over the stage; the recipe rail stays in view ---- */
+@media (min-width: 1001px) {
+  .live-panel {
+    inset: var(--topbar) 24px 24px 344px;
+    padding: 0;
+    background: transparent;
+    backdrop-filter: none;
+  }
+
+  .live-card {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
 }

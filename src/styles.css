@@ -2134,13 +2134,13 @@ p {
 
 /* Advance chips, tinted like the chart series that triggered them. */
 .live-stage-reason[data-kind='pressure'] {
-  background: color-mix(in srgb, #50c17b 18%, transparent);
-  color: color-mix(in srgb, #50c17b 60%, var(--ink));
+  background: color-mix(in srgb, #85386b 18%, transparent);
+  color: color-mix(in srgb, #85386b 60%, var(--ink));
 }
 
 .live-stage-reason[data-kind='flow'] {
-  background: color-mix(in srgb, #7ca8ff 18%, transparent);
-  color: color-mix(in srgb, #7ca8ff 60%, var(--ink));
+  background: color-mix(in srgb, #0e7c80 18%, transparent);
+  color: color-mix(in srgb, #0e7c80 60%, var(--ink));
 }
 
 .live-stage-reason[data-kind='volume'] {

@@ -58,7 +58,7 @@ const SERIES_DEFINITIONS: ShotGraphSeriesDefinition[] = [
     label: 'Pressure',
     shortLabel: 'Pressure',
     className: 'trace-pressure',
-    color: '#50c17b',
+    color: '#85386b',
     value: (measurement) => machineNumber(measurement, 'pressure'),
     timestamp: machineTimestamp
   },
@@ -67,7 +67,7 @@ const SERIES_DEFINITIONS: ShotGraphSeriesDefinition[] = [
     label: 'Flow',
     shortLabel: 'Flow',
     className: 'trace-flow',
-    color: '#7ca8ff',
+    color: '#0e7c80',
     value: (measurement) => machineNumber(measurement, 'flow'),
     timestamp: machineTimestamp
   },
@@ -76,7 +76,7 @@ const SERIES_DEFINITIONS: ShotGraphSeriesDefinition[] = [
     label: 'Target pressure',
     shortLabel: 'Target pressure',
     className: 'trace-target-pressure',
-    color: '#7fcf9f',
+    color: '#c79bb8',
     dashArray: '6 5',
     value: (measurement) => machineNumber(measurement, 'targetPressure'),
     timestamp: machineTimestamp
@@ -86,7 +86,7 @@ const SERIES_DEFINITIONS: ShotGraphSeriesDefinition[] = [
     label: 'Target flow',
     shortLabel: 'Target flow',
     className: 'trace-target-flow',
-    color: '#a9c6ff',
+    color: '#7fbcbd',
     dashArray: '6 5',
     value: (measurement) => machineNumber(measurement, 'targetFlow'),
     timestamp: machineTimestamp
@@ -96,7 +96,7 @@ const SERIES_DEFINITIONS: ShotGraphSeriesDefinition[] = [
     label: 'Temp / 10',
     shortLabel: 'Temp / 10',
     className: 'trace-temp',
-    color: '#ff5a67',
+    color: '#b9770e',
     value: (measurement) =>
       machineNumber(measurement, 'groupTemperature') ?? machineNumber(measurement, 'mixTemperature'),
     timestamp: machineTimestamp,
@@ -107,7 +107,7 @@ const SERIES_DEFINITIONS: ShotGraphSeriesDefinition[] = [
     label: 'Target temp /10',
     shortLabel: 'Target temp',
     className: 'trace-target-temp',
-    color: '#ff97a0',
+    color: '#dcb877',
     dashArray: '6 5',
     value: (measurement) =>
       machineNumber(measurement, 'targetGroupTemperature') ??
@@ -120,7 +120,7 @@ const SERIES_DEFINITIONS: ShotGraphSeriesDefinition[] = [
     label: 'Weight flow',
     shortLabel: 'Weight flow',
     className: 'trace-weight-flow',
-    color: '#8a6d1c',
+    color: '#16222a',
     value: (measurement) => scaleNumber(measurement, 'weightFlow'),
     timestamp: scaleTimestamp
   }

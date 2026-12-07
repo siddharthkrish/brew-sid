@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.4.4-sid.1 - 2026-12-07
+
+- The recipe rail now fits a 690 px tall tablet without scrolling. Before, the panel was
+  taller than the screen, so the layout squeezed the bean name and details out of view.
+  Nothing in the rail can shrink any more, and each dial is one line: minus, the number,
+  plus. The rail is a little wider (320 px) to give the numbers room, and the live shot
+  takes over the stage beside it as before.
+
 ## v0.4.3-sid.1 - 2026-12-07
 
 - Earlier shots sit in a single row of five under the graph.

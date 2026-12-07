@@ -85,12 +85,23 @@ body,
   box-shadow: none;
 }
 
+/* Recipe rail: sized so the whole recipe fits a 690 px tall tablet without scrolling.
+   Nothing in it may shrink; if a screen is shorter still, the rail scrolls as a unit. */
+.surface.brew-layout {
+  grid-template-columns: 320px minmax(0, 1fr);
+}
+
 .brew-rail {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 22px;
+  padding: 20px 22px 18px;
   overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.brew-rail > * {
+  flex: 0 0 auto;
 }
 
 .brew-stage {
@@ -106,6 +117,7 @@ body,
   padding: 0;
   border: 0;
   background: transparent;
+  overflow: visible;
 }
 
 .brew-rail .hero-open {
@@ -119,14 +131,14 @@ body,
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 8px;
+  gap: 0 8px;
 }
 
 .brew-rail .bean-name {
-  font-size: 30px;
+  font-size: 28px;
   font-weight: 800;
   letter-spacing: -0.02em;
-  line-height: 1.05;
+  line-height: 1.1;
   white-space: normal;
 }
 
@@ -141,38 +153,55 @@ body,
 .brew-rail .hero-facts {
   width: 100%;
   height: auto;
-  padding: 6px 0 0;
+  padding: 4px 0 0;
   justify-content: flex-start;
   flex-wrap: wrap;
-  gap: 2px 10px;
-  font-size: 14px;
+  gap: 0 10px;
+  font-size: 13px;
   color: var(--muted);
 }
 
 .brew-rail .hero-rotation {
   position: static;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
-  margin-top: 10px;
+  margin-top: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.brew-rail .hero-rotation-tile {
+  flex: 0 0 auto;
+  width: auto;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .brew-rail .recipe-grid {
   flex: 0 0 auto;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px 12px;
-  padding: 0;
+  gap: 16px 14px;
+  padding: 16px 0 0;
   border: 0;
+  border-top: 1px solid var(--line);
 }
 
-.brew-rail .recipe-grid > :nth-child(3) {
+.brew-rail .recipe-grid > * {
+  align-self: start;
+}
+
+.brew-rail .recipe-grid > :nth-child(3),
+.brew-rail .recipe-grid > :last-child {
   grid-column: 1 / -1;
 }
 
 .brew-rail .recipe-grid > :last-child {
-  grid-column: 1 / -1;
-  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 
 .brew-rail .control,
@@ -182,29 +211,8 @@ body,
   min-height: 0;
   padding: 0;
   border: 0;
-  gap: 6px;
+  gap: 4px;
   overflow: visible;
-}
-
-.brew-rail .recipe-grid > :nth-child(3) {
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-.brew-rail .recipe-grid > :nth-child(3) .compact-stepper {
-  grid-template-columns: 1fr auto auto;
-}
-
-.brew-rail .recipe-grid > :nth-child(3) .compact-stepper .value-button {
-  grid-column: 1;
-  grid-row: 1;
-  font-size: 30px;
-}
-
-.brew-rail .recipe-grid > :nth-child(3) .compact-stepper > button:not(.value-button) {
-  grid-row: 1;
-  width: 44px;
 }
 
 .brew-rail .control label,
@@ -216,22 +224,23 @@ body,
   color: var(--muted);
 }
 
+/* One line per dial: minus, the number, plus. */
 .brew-rail .compact-stepper {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
 }
 
 .brew-rail .compact-stepper .value-button {
-  grid-column: 1 / -1;
+  grid-column: 2;
   grid-row: 1;
-  height: auto;
+  height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
-  text-align: left;
-  font-size: 40px;
+  text-align: center;
+  font-size: 31px;
   font-weight: 300;
   letter-spacing: -0.03em;
   line-height: 1;
@@ -239,16 +248,40 @@ body,
 }
 
 .brew-rail .compact-stepper > button:not(.value-button) {
-  grid-row: 2;
-  height: 38px;
+  grid-row: 1;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
   border: 0;
   border-radius: 10px;
   background: color-mix(in srgb, var(--ink) 7%, transparent);
   color: var(--ink);
 }
 
+.brew-rail .compact-stepper > button:not(.value-button):first-child {
+  grid-column: 1;
+}
+
+.brew-rail .compact-stepper > button:not(.value-button):last-child {
+  grid-column: 3;
+}
+
 .brew-rail .compact-stepper > button:not(.value-button):active {
   background: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+/* Ratio is a single row: label, number, plus and minus. */
+.brew-rail .recipe-grid > :nth-child(3) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 12px;
+}
+
+.brew-rail .recipe-grid > :nth-child(3) .compact-stepper {
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
 }
 
 .brew-rail .dose-from-scale {
@@ -272,19 +305,8 @@ body,
   color: var(--panel);
 }
 
-.top-stats label,
-.top-stat-label {
-  letter-spacing: 0;
-  text-transform: none;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.brew-rail .hero-rotation-tile {
-  width: auto;
-  height: 32px;
-  padding: 0 12px;
-  font-size: 13px;
+.brew-rail .profile-label-row {
+  min-height: 0;
 }
 
 .brew-rail .profile-button {
@@ -440,9 +462,6 @@ body,
   }
 }
 
-.brew-rail .recipe-grid > * {
-  align-self: start;
-}
 
 .live-readout:nth-child(2) {
   flex-direction: row;
@@ -603,7 +622,7 @@ body,
 /* ---- The live shot takes over the stage; the recipe rail stays in view ---- */
 @media (min-width: 1001px) {
   .live-panel {
-    inset: var(--topbar) 24px 24px 344px;
+    inset: var(--topbar) 24px 24px 364px;
     padding: 0;
     background: transparent;
     backdrop-filter: none;

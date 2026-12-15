@@ -19,7 +19,7 @@ export const LIVE_BREW_SERIES = {
   pressure: { label: 'Pressure', unit: 'bar', color: '#1875d1' },
   flow: { label: 'Flow', unit: 'ml/s', color: '#008b68' },
   weight: { label: 'Yield', unit: 'g', color: '#a247c5' },
-  groupTemperature: { label: 'Temp', unit: '°C', color: '#e15322' }
+  groupTemperature: { label: 'Temp', unit: '°C', color: '#dc2626' }
 } as const;
 
 export type LiveBrewSeriesKey = keyof typeof LIVE_BREW_SERIES;

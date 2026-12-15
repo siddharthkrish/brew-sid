@@ -18,10 +18,7 @@
 .live-panel {
   --live-surface: var(--brew-surface, var(--bg));
   --live-card: var(--brew-card, var(--panel));
-  --live-pressure: #486a84;
   --live-flow: #c46a47;
-  --live-temp-color: #a97120;
-  --live-weight-color: var(--ink);
   display: grid;
   grid-template-columns: clamp(220px, 29vw, 296px) minmax(0, 1fr);
   min-height: 0;
@@ -35,10 +32,6 @@
   --live-surface: #f3f0ea;
   --live-card: #fffefa;
 }
-.live-panel [data-series="pressure"] { --series-color: var(--live-pressure); }
-.live-panel [data-series="flow"] { --series-color: var(--live-flow); }
-.live-panel [data-series="weight"] { --series-color: var(--live-weight-color); }
-.live-panel [data-series="groupTemperature"] { --series-color: var(--live-temp-color); }
 
 .live-setup {
   min-width: 0;

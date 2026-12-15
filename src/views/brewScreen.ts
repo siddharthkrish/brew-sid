@@ -1,3 +1,4 @@
+import { LIVE_BREW_SERIES } from '../domain/liveChartModel';
 import { escapeAttr, escapeHtml } from '../components/html';
 import { icon } from '../components/icons';
 import type { WorkbenchHeroViewModel, WorkbenchRecipeViewModel } from './workbenchView';
@@ -135,10 +136,12 @@ export function renderBrewStage(stage: BrewStageModel): string {
       <section class="bs-chart-card" aria-label="Extraction curve">
         <div class="bs-chart-head">
           <div><h3>Extraction curve</h3>${stage.ghostLabel ? `<p>Dashed: ${escapeHtml(stage.ghostLabel)}</p>` : ''}</div>
-          ${after ? `<div class="bs-chart-legend"><span class="pressure">Pressure · bar</span><span class="flow">Flow · ml/s</span></div>` : ''}
+          ${after ? `<div class="bs-chart-legend">${Object.values(LIVE_BREW_SERIES).map(({ label, color, unit }) =>
+            `<span style="--series-color:${color}">${label} · ${unit}</span>`
+          ).join('')}</div>` : ''}
         </div>
         ${after ? `
-          <div class="bs-chart"><canvas id="detail-canvas" class="live-canvas detail-canvas stage-canvas" data-action="shot-stages" aria-label="Pressure and flow chart"></canvas></div>
+          <div class="bs-chart"><canvas id="detail-canvas" class="live-canvas detail-canvas stage-canvas" data-action="shot-stages" aria-label="Pressure, flow, yield and temperature chart"></canvas></div>
           <button type="button" class="bs-replay" data-action="shot-stages">Show shot stages</button>
         ` : '<p class="bs-empty">Your next shot will appear here.</p>'}
       </section>

@@ -16,10 +16,10 @@ export type ShotGraphSeriesKey =
   | 'weight';
 
 export const LIVE_BREW_SERIES = {
-  pressure: { label: 'Pressure', color: '#486a84' },
-  flow: { label: 'Flow', color: '#c46a47' },
-  weight: { label: 'Weight', color: '#24241f' },
-  groupTemperature: { label: 'Temp', color: '#a97120' }
+  pressure: { label: 'Pressure', unit: 'bar', color: '#1875d1' },
+  flow: { label: 'Flow', unit: 'ml/s', color: '#008b68' },
+  weight: { label: 'Yield', unit: 'g', color: '#a247c5' },
+  groupTemperature: { label: 'Temp', unit: '°C', color: '#e15322' }
 } as const;
 
 export type LiveBrewSeriesKey = keyof typeof LIVE_BREW_SERIES;

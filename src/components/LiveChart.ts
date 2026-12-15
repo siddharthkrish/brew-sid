@@ -288,7 +288,7 @@ function hoverRowLabel(series: LiveChartSeries): string {
   // tooltip prints the real temperature, so drop the divisor from the name.
   if (series.key === 'groupTemperature') return 'Temp';
   if (series.key === 'targetTemperature') return 'Target temp';
-  if (series.key === 'weight') return 'Cup';
+  if (series.key === 'weight') return 'Yield';
   return series.shortLabel;
 }
 
@@ -301,11 +301,11 @@ export function buildHoverRows(model: LiveChartModel, t: number): HoverRow[] {
     const value = seriesValueAt(series.points, t);
     if (value == null) continue;
     const temp = model.rightAxis?.temperature;
-    const text = series.key === 'groupTemperature' && temp
+    const text = (series.key === 'groupTemperature' || series.key === 'targetTemperature') && temp
       ? `${(temp.min + (value / model.maxY) * (temp.max - temp.min)).toFixed(1)}°C`
       : hoverValueText(series.key, value);
     rows.push({
-      color: strokeColor(series, model.liveTime != null),
+      color: series.color,
       dashed: series.dashArray != null,
       label: hoverRowLabel(series),
       plottedValue: value,
@@ -542,6 +542,14 @@ export class LiveChart {
     const detailed = this.detailed;
     const live = model?.liveTime != null;
     const plot = computePlotArea(width, height, detailed, this.extraction, live);
+    if (model?.rightAxis?.temperature && !live) {
+      plot.width -= 38;
+      if (!this.extraction) {
+        const entries = model.series.filter((item) => item.legend !== false).length;
+        const rows = Math.ceil(entries / legendColumns(width));
+        plot.height -= Math.max(0, rows - 2) * 15;
+      }
+    }
     if (plot.width <= 0 || plot.height <= 0) return;
 
     if (!model || (!live && !hasData(model))) {
@@ -804,7 +812,7 @@ export class LiveChart {
   private drawGrid(model: LiveChartModel, plot: PlotArea): void {
     const ctx = this.ctx;
     const xTicks = tickValues(model.maxTime, (this.extraction || model.liveTime != null) && plot.width >= 320 ? 8 : 5);
-    const yTicks = model.liveTime != null
+    const yTicks = model.rightAxis?.temperature
       ? [0, 1, 2, 3, 4].map((part) => part * model.maxY / 4)
       : tickValues(model.maxY, 5);
 
@@ -892,7 +900,7 @@ export class LiveChart {
       ctx.arc(projectX(point.t, model.maxTime, plot), projectY(point.value, model.maxY, plot), 3.5, 0, Math.PI * 2);
       ctx.fillStyle = TOOLTIP_BG;
       ctx.fill();
-      ctx.strokeStyle = strokeColor(series, true);
+      ctx.strokeStyle = series.color;
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -958,7 +966,7 @@ export class LiveChart {
     // Decent app look: thick green/blue/red curves; thinner dashed target lines.
     const dashed = series.dashArray != null;
     const live = this.model?.liveTime != null;
-    ctx.strokeStyle = strokeColor(series, live);
+    ctx.strokeStyle = series.color;
     ctx.lineWidth = series.width ?? (dashed ? 1.5 : 2.6);
     ctx.lineJoin = 'round';
     ctx.lineCap = dashed ? 'butt' : 'round';
@@ -968,7 +976,7 @@ export class LiveChart {
       const point = points[0]!;
       const x = projectX(point.t, maxTime, plot);
       const y = projectY(point.value, maxY, plot);
-      ctx.fillStyle = strokeColor(series, live);
+      ctx.fillStyle = series.color;
       ctx.beginPath();
       ctx.arc(x, y, 2.4, 0, Math.PI * 2);
       ctx.fill();
@@ -1006,7 +1014,7 @@ export class LiveChart {
       ctx.quadraticCurveTo(xy[i]!.x, xy[i]!.y, xy[i]!.x, xy[i]!.y);
     }
     ctx.stroke();
-    if (this.extraction || (live && series.key === 'pressure')) {
+    if ((this.extraction || live) && series.key === 'pressure') {
       const floor = plot.y + plot.height;
       const shade = ctx.createLinearGradient(0, plot.y, 0, floor);
       shade.addColorStop(0, `${series.color}45`);
@@ -1026,7 +1034,7 @@ export class LiveChart {
     const ctx = this.ctx;
     const itemWidth = 124;
     const rowHeight = 15;
-    const columns = Math.max(1, Math.min(series.length, Math.floor((width - 24) / itemWidth)));
+    const columns = Math.min(series.length, legendColumns(width));
     const start = Math.max(12, width - columns * itemWidth - 12);
     // Anchored just below the x-axis labels, which sit at plot bottom + 16.
     const firstRowY = plot.y + plot.height + 34;
@@ -1052,8 +1060,8 @@ export class LiveChart {
   }
 }
 
-function strokeColor(series: LiveChartSeries, live: boolean): string {
-  return live && !series.dashArray && series.key === 'weight' ? TEXT_COLOR : series.color;
+function legendColumns(width: number): number {
+  return Math.max(1, Math.floor((width - 24) / 124));
 }
 
 function fillRoundedRect(

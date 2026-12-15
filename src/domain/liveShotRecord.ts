@@ -76,6 +76,7 @@ export function measurementsFromLiveShot(liveState: LiveShotState): ShotMeasurem
       if (series.key === 'targetFlow') frame.machine.targetFlow = point.value;
       if (series.key === 'groupTemperature') frame.machine.groupTemperature = point.value * 10;
       if (series.key === 'targetTemperature') frame.machine.targetGroupTemperature = point.value * 10;
+      if (series.key === 'weight') frame.scale.weight = point.value * 4;
       if (series.key === 'weightFlow') frame.scale.weightFlow = point.value;
     }
   }

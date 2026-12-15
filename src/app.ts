@@ -300,7 +300,7 @@ import {
 } from './domain/liveStageReason';
 import { LiveChart } from './components/LiveChart';
 import { phaseSpecs } from './domain/phaseSpec';
-import { chartModelFromShot, liveBrewChartModel, overlayComparisonModel, stageOverlayModel } from './components/liveChartModel';
+import { chartModelFromShot, liveBrewChartModel, historyChartModel, stageOverlayModel } from './components/liveChartModel';
 import { isLiveBrewSeries, type LiveBrewSeriesKey, type LiveChartModel } from './domain/liveChartModel';
 import {
   LiveShotSession,
@@ -6820,13 +6820,8 @@ export class BeanieApp {
     this.detailChartShotId = shot.id;
     this.detailChartCompareShotId = compare?.id ?? null;
     const model = this.shotChartModel(shot);
-    chart.setModel(
-      stage
-        ? stageOverlayModel(model, compare ? this.compareChartModel(compare) : null, true)
-        : compare
-          ? overlayComparisonModel(model, this.compareChartModel(compare))
-          : model
-    );
+    const reference = compare ? this.compareChartModel(compare) : null;
+    chart.setModel(stage ? stageOverlayModel(model, reference) : historyChartModel(model, reference));
     // Draw after layout so the canvas has its CSS box for bounded DPR sizing.
     chart.invalidate(reuse ? 'model' : 'layout');
   }
@@ -6880,7 +6875,7 @@ export class BeanieApp {
     this.shotStagesChartShotId = shot.id;
     this.shotStagesChartMeasurements = shot.measurements;
     this.shotStagesChartProfile = shot.workflow?.profile ?? null;
-    chart.setModel(this.shotChartModel(shot));
+    chart.setModel(historyChartModel(this.shotChartModel(shot)));
     chart.invalidate(reuse ? 'model' : 'layout');
   }
 

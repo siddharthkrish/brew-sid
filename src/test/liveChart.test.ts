@@ -13,7 +13,7 @@ import {
   tickValues,
   type PlotArea
 } from '../components/LiveChart';
-import { liveBrewChartModel } from '../components/liveChartModel';
+import { historyChartModel, stageOverlayModel, liveBrewChartModel } from '../components/liveChartModel';
 import type { LiveChartModel } from '../domain/liveChartModel';
 
 run('live chart uses actual temperature units and applies series visibility to the reference too', () => {
@@ -33,6 +33,32 @@ run('live chart uses actual temperature units and applies series visibility to t
   equal(model.series.some((item) => item.key === 'pressure'), false);
   equal(model.series[0]?.legend, false);
   equal(buildHoverRows(model, 5).map((item) => item.text).join(', '), '92.0°C, 20.0 g');
+});
+
+run('live, extraction and history share colors and show actual yield and temperature', () => {
+  const sample: LiveChartModel = {
+    markers: [], maxTime: 30, maxY: 12,
+    series: [
+      { key: 'pressure', label: '', shortLabel: '', color: '', points: [{ t: 5, value: 8 }] },
+      { key: 'flow', label: '', shortLabel: '', color: '', points: [{ t: 5, value: 2 }] },
+      { key: 'weight', label: '', shortLabel: '', color: '', points: [{ t: 5, value: 15 }] },
+      { key: 'groupTemperature', label: '', shortLabel: '', color: '', points: [{ t: 5, value: 9.1 }] },
+      { key: 'targetTemperature', label: '', shortLabel: 'Target temp', color: '', dashArray: '6 5', points: [{ t: 5, value: 9.3 }] }
+    ]
+  };
+  const live = liveBrewChartModel(sample, sample, [], 5);
+  const colors = buildHoverRows(live, 5).map(row => row.color);
+  equal(new Set(colors).size, 4);
+  equal(new Set(live.series.filter(item => item.dashArray).map(item => item.color)).size, 4);
+  const history = historyChartModel(sample, sample);
+  for (const chart of [live, stageOverlayModel(sample, sample), history]) {
+    const rows = buildHoverRows(chart, 5).slice(0, 4);
+    equal(rows.map(row => row.color).join(), colors.join());
+    equal(rows.map(row => row.text).join(), '8.0 bar,2.0 ml/s,60.0 g,91.0°C');
+    equal(chart.maxY, 16);
+    equal(chart.series.filter(item => item.key === 'weight').length, 2);
+  }
+  equal(buildHoverRows(history, 5)[4]?.text, '93.0°C');
 });
 
 run('computePlotArea respects detailed margins', () => {

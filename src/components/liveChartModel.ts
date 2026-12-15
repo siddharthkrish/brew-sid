@@ -32,6 +32,7 @@ const OVERLAY_SERIES_KEYS: ReadonlySet<ShotGraphSeriesKey> = new Set([
   'pressure',
   'flow',
   'weightFlow',
+  'weight',
   'groupTemperature'
 ]);
 
@@ -63,48 +64,15 @@ export function overlayComparisonModel(
   };
 }
 
-// The brew stage shows what matters during a pull: pressure, flow and cup
-// weight (right axis, grams). Temperature and target lines stay on the history
-// page's full chart.
-const STAGE_SERIES_KEYS: ReadonlySet<ShotGraphSeriesKey> = new Set(['pressure', 'flow', 'weight']);
-const GHOST_COLOR = '#51606a';
-
-export function stageChartModel(model: LiveChartModel): LiveChartModel {
-  const series = model.series
-    .filter((item) => STAGE_SERIES_KEYS.has(item.key))
-    .map((item) => (item.key === 'weight' ? { ...item, label: 'Cup g', shortLabel: 'Cup g' } : item));
-  const peak = Math.max(0, ...series.flatMap((item) => item.points.map((point) => point.value)));
-  return {
-    ...model,
-    series,
-    maxY: Math.max(12, Math.ceil(peak / 2) * 2),
-    rightAxis: { factor: 4, unit: 'g' }
-  };
-}
-
-/** Lay a comparison shot behind the stage chart as dashed grey traces. */
-export function stageOverlayModel(primary: LiveChartModel, ghost: LiveChartModel | null, extraction = false): LiveChartModel {
-  const stage = extraction ? extractionChartModel(primary) : stageChartModel(primary);
-  if (!ghost) return stage;
-  const traces = ghost.series
-    .filter((series) => STAGE_SERIES_KEYS.has(series.key) && (!extraction || series.key !== 'weight'))
-    .map((series) => ({ ...series, color: GHOST_COLOR, dashArray: '5 4', width: 1.4, legend: false }));
-  return { ...stage, series: [...traces, ...stage.series], maxTime: Math.max(stage.maxTime, ghost.maxTime) };
-}
-
-export function liveBrewChartModel(
-  model: LiveChartModel,
-  ghost: LiveChartModel | null,
-  hidden: readonly LiveBrewSeriesKey[],
-  liveTime: number
-): LiveChartModel {
-  let maxY = 12;
+// Keep cached samples in their original units until both shots are known.
+// The reference must use the same temperature range and yield scale.
+function brewAxes(model: LiveChartModel): LiveChartModel {
+  let maxY = Math.max(12, model.maxY);
   let minTemp = 80;
   let maxTemp = 96;
-  for (const { key, points } of [...model.series, ...(ghost?.series ?? [])]) {
-    if (!isLiveBrewSeries(key)) continue;
+  for (const { key, points } of model.series) {
     for (const { value } of points) {
-      if (key === 'groupTemperature') {
+      if (key === 'groupTemperature' || key === 'targetTemperature') {
         minTemp = Math.min(minTemp, value * 10);
         maxTemp = Math.max(maxTemp, value * 10);
       } else {
@@ -114,32 +82,63 @@ export function liveBrewChartModel(
   }
   maxY = Math.ceil(maxY / 4) * 4;
   const temperature = { min: Math.floor(minTemp / 4) * 4, max: Math.ceil(maxTemp / 4) * 4 };
-  const visible = (series: LiveChartSeries[]) => series.flatMap((item) => {
-    const key = item.key;
-    if (!isLiveBrewSeries(key) || hidden.includes(key)) return [];
-    const { color, label } = LIVE_BREW_SERIES[key];
-    const points = key === 'groupTemperature'
-      ? item.points.map(({ t, value }) => ({ t, value: (value * 10 - temperature.min) * maxY / (temperature.max - temperature.min) }))
-      : item.points;
-    return [{ ...item, color, label, shortLabel: label, points }];
+  const series = model.series.map((item) => {
+    if (item.key !== 'groupTemperature' && item.key !== 'targetTemperature') return item;
+    const points = item.points.map(({ t, value }) => ({
+      t, value: (value * 10 - temperature.min) * maxY / (temperature.max - temperature.min)
+    }));
+    return { ...item, points };
   });
-  const traces = ghost ? visible(ghost.series).map((item) => ({
-    ...item, color: GHOST_COLOR, dashArray: '5 4', width: 1.3, legend: false
-  })) : [];
-  return {
-    ...model,
-    series: [...traces, ...visible(model.series)],
-    maxY,
-    rightAxis: { factor: 4, unit: 'g', temperature },
-    liveTime
-  };
+  return { ...model, series, maxY, rightAxis: { factor: 4, unit: 'g', temperature } };
 }
 
-function extractionChartModel(model: LiveChartModel): LiveChartModel {
-  const series = model.series
-    .filter(({ key }) => key === 'pressure' || key === 'flow')
-    .map((item) => ({ ...item, color: item.key === 'pressure' ? '#426b80' : '#cc734e' }));
-  return { ...model, series, rightAxis: undefined };
+function brewSeries(item: LiveChartSeries): LiveChartSeries {
+  if (!isLiveBrewSeries(item.key)) return item;
+  const { color, label } = LIVE_BREW_SERIES[item.key];
+  return { ...item, color, label, shortLabel: label };
+}
+
+export function historyChartModel(primary: LiveChartModel, comparison: LiveChartModel | null = null): LiveChartModel {
+  const prepare = (model: LiveChartModel) => ({
+    ...model,
+    series: model.series.map((item) => {
+      switch (item.key) {
+        case 'targetPressure': return { ...item, color: LIVE_BREW_SERIES.pressure.color };
+        case 'targetFlow': return { ...item, color: LIVE_BREW_SERIES.flow.color };
+        case 'targetTemperature': return { ...item, color: LIVE_BREW_SERIES.groupTemperature.color, label: 'Target temp' };
+        case 'weightFlow': return { ...item, color: '#987514' };
+        default: return brewSeries(item);
+      }
+    })
+  });
+  return brewAxes(comparison ? overlayComparisonModel(prepare(primary), prepare(comparison)) : prepare(primary));
+}
+
+export function stageOverlayModel(
+  model: LiveChartModel,
+  ghost: LiveChartModel | null,
+  hidden: readonly LiveBrewSeriesKey[] = []
+): LiveChartModel {
+  const visible = (source: LiveChartModel) => source.series
+    .filter(({ key }) => isLiveBrewSeries(key) && !hidden.includes(key))
+    .map(brewSeries);
+  const traces = ghost ? visible(ghost).map((item) => ({
+    ...item, color: item.color + 'ad', dashArray: '5 4', width: 1.5, legend: false
+  })) : [];
+  return brewAxes({
+    ...model,
+    series: [...traces, ...visible(model)],
+    maxTime: Math.max(model.maxTime, ghost?.maxTime ?? 0)
+  });
+}
+
+export function liveBrewChartModel(
+  model: LiveChartModel,
+  ghost: LiveChartModel | null,
+  hidden: readonly LiveBrewSeriesKey[],
+  liveTime: number
+): LiveChartModel {
+  return { ...stageOverlayModel(model, ghost, hidden), maxTime: model.maxTime, liveTime };
 }
 
 function fadeColor(color: string): string {

@@ -153,11 +153,11 @@ export function renderLivePanel(model: LivePanelViewModel): string {
             <h2>Extraction curve</h2>
             <div class="live-series" role="group" aria-label="Graph series">
               ${Object.entries(LIVE_BREW_SERIES).map(([key, series]) =>
-                `<button type="button" data-action="live-series-toggle" data-value="${key}" data-series="${key}" aria-pressed="${!model.hiddenSeries?.includes(key as LiveBrewSeriesKey)}"><i></i>${series.label}</button>`
+                `<button type="button" data-action="live-series-toggle" data-value="${key}" data-series="${key}" style="--series-color:${series.color}" aria-pressed="${!model.hiddenSeries?.includes(key as LiveBrewSeriesKey)}"><i></i>${series.label}</button>`
               ).join('')}
             </div>
           </div>
-          <div class="live-axis-labels"><span>Bar / ml/s</span><span>Weight (g) · Temp (°C)</span></div>
+          <div class="live-axis-labels"><span>Bar / ml/s</span><span>Yield (g) · Temp (°C)</span></div>
           <div class="live-canvas-wrap">
             <canvas id="live-canvas" class="live-canvas" role="img" aria-label="Live pressure, flow, weight and temperature curves"></canvas>
           </div>
@@ -261,7 +261,7 @@ function topStatButton(label: string, stat: TopbarViewModel['water'], action: st
 }
 
 function liveReadout(label: string, id: string, value: string, unit: string, series?: LiveBrewSeriesKey): string {
-  return `<div class="live-readout"${series ? ` data-series="${series}"` : ''}>
+  return `<div class="live-readout"${series ? ` data-series="${series}" style="--series-color:${LIVE_BREW_SERIES[series].color}"` : ''}>
     <span class="live-readout-label">${series ? '<i></i>' : ''}${escapeHtml(label)}</span>
     <div><strong id="${id}">${escapeHtml(value)}</strong> <small>${escapeHtml(unit)}</small></div>
   </div>`;

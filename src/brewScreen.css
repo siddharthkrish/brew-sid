@@ -5,8 +5,6 @@
   --brew-card: var(--panel);
   --brew-surface: color-mix(in srgb, var(--bg), var(--panel) 55%);
   --brew-rail: color-mix(in srgb, var(--bg), var(--panel-2) 45%);
-  --brew-pressure: #426b80;
-  --brew-flow: #cc734e;
   margin: max(5px, var(--sa-top)) max(5px, var(--sa-right)) max(5px, var(--sa-bottom)) max(5px, var(--sa-left));
   height: calc(100vh - max(5px, var(--sa-top)) - max(5px, var(--sa-bottom)));
   border: 1px solid var(--line);
@@ -340,13 +338,11 @@
   padding: clamp(9px, 1.3vw, 18px);
 }
 
-.bs-chart-head { justify-content: space-between; }
+.bs-chart-head { flex-wrap: wrap; justify-content: space-between; }
 .bs-chart-head h3, .bs-analysis h3 { margin: 0; font-size: clamp(15px, 1.65vw, 24px); }
 .bs-chart-head p { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
 .bs-chart-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--soft); }
-.bs-chart-legend span::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
-.bs-chart-legend .pressure::before { background: var(--brew-pressure); }
-.bs-chart-legend .flow::before { background: var(--brew-flow); }
+.bs-chart-legend span::before { background: var(--series-color); content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
 .bs-chart {
   position: relative;
   flex: 1 0 auto;

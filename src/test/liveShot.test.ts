@@ -1,3 +1,4 @@
+import { measurementsFromLiveShot } from '../domain/liveShotRecord';
 import type { MachineSnapshot, ScaleSnapshot } from '../api/types';
 import {
   LiveShotSession,
@@ -23,6 +24,9 @@ run('points accumulate with correct elapsed time and scaled values', () => {
   session.ingest(pourFrame(0, { groupTemperature: 92, weight: 20, weightFlow: 1.1 }));
   session.ingest(pourFrame(2000, { groupTemperature: 93, weight: 36, weightFlow: 1.3 }));
 
+  const measurements = measurementsFromLiveShot(session.snapshot);
+  equal(measurements[0]?.scale?.weight, 20);
+  equal(measurements[1]?.scale?.weight, 36);
   equal(seriesValue(session, 'groupTemperature', 0).value, 9.2);
   equal(seriesValue(session, 'groupTemperature', 1).value, 9.3);
   equal(seriesValue(session, 'weightFlow', 0).value, 1.1);

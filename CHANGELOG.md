@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.11-sid.1 - 2026-12-15
+
+- Use consistent colors on live and saved shot charts. Pressure is blue, flow is green, yield is purple, and temperature is red.
+- Show measured yield and temperature on the extraction chart with a right-hand scale in grams and degrees Celsius.
+- Match dashed reference curves to their measurement colors and keep yield visible while the shot saves.
+
 ## v0.4.10-sid.1 - 2026-12-07
 
 - Redesign the live brew screen for 1024 × 690 tablets, with read-only recipe targets, coffee, and profile cards alongside live telemetry.
